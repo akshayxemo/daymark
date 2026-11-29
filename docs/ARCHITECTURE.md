@@ -19,7 +19,7 @@ Daymark is a **modular monolith**: one Next.js application, one PostgreSQL datab
 
 ```
 Browser ──► src/proxy.ts            optimistic cookie check, redirects only (no authorization)
-        ──► src/app/app/**          Server Component layout verifies the session in the database,
+        ──► src/app/dashboard/**    Server Component layout verifies the session in the database,
                                     loads the bootstrap payload, renders the client shell
         ──► src/app/api/v1/**       Route handlers: authenticate, parse with Zod, call a service
                 ──► src/server/modules/<domain>/service.ts   business rules and transactions
@@ -58,14 +58,14 @@ Browser ──► src/proxy.ts            optimistic cookie check, redirects onl
 
 **History.** Planning moves insert `task_plans` rows (initial, moved, carryover, unplanned) rather than overwriting the original plan. Activity events are insert-only. Manual time edits write `time_entry_audit` before/after snapshots; manual entries are soft-deleted.
 
-**Rendering and caching.** Public pages (`src/app/(public)`) are static Server Components with no session access. Everything under `/app` and `/api` is dynamic, marked `noindex`, and sent with `Cache-Control: private, no-store`. TanStack Query keeps client state per browser tab; mutations invalidate the affected query families (`useApiMutation`).
+**Rendering and caching.** Public pages (`src/app/(public)`) are static Server Components with no session access. Everything under `/dashboard` and `/api` is dynamic, marked `noindex`, and sent with `Cache-Control: private, no-store`. Legacy `/app` URLs redirect to their dashboard equivalents; `/dashboard` opens `/dashboard/today`. TanStack Query keeps client state per browser tab; mutations invalidate the affected query families (`useApiMutation`).
 
 ## Directory map
 
 ```
 src/app/(public)      landing, features, docs, privacy, terms
 src/app/(auth)        login, register, password reset, verification, onboarding
-src/app/app           authenticated application (one page per section)
+src/app/dashboard     authenticated dashboard (one page per section)
 src/app/api/v1        versioned REST API; /api/auth is Better Auth; /api/health
 src/components/app    shell, cards, task drawer, pages
 src/lib               client-safe helpers: API client, validation, dates, site config

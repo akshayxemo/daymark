@@ -13,9 +13,9 @@ import { ImportPanel } from './import-panel';
 export function SettingsNav() {
   const pathname = usePathname();
   const items = [
-    { href: '/app/settings', label: 'Preferences & data' },
-    { href: '/app/settings/workspaces', label: 'Workspaces' },
-    { href: '/app/settings/account', label: 'Account' },
+    { href: '/dashboard/settings', label: 'Preferences & data' },
+    { href: '/dashboard/settings/workspaces', label: 'Workspaces' },
+    { href: '/dashboard/settings/account', label: 'Account' },
   ];
   return (
     <nav className="settings-nav" aria-label="Settings sections">

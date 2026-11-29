@@ -92,6 +92,114 @@ a.nav-link {
   font-weight: 700;
   margin-bottom: 4px;
 }
+.auth-card .auth-form {
+  padding: 0;
+}
+.auth-form {
+  font-size: 1rem;
+}
+.auth-form h1 {
+  font-size: 1.625rem;
+  line-height: 1.25;
+  margin-bottom: 0.75rem;
+}
+.auth-card .auth-form > p {
+  font-size: 1rem;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+}
+.task-form input:not([type='checkbox']):not([type='radio']),
+.task-form select,
+.task-form textarea {
+  font-size: 1rem;
+  min-height: 2.75rem;
+}
+.task-form label.checkbox-row {
+  justify-content: flex-start;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.checkbox-row input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  min-width: 1rem;
+  flex: 0 0 1rem;
+  padding: 0;
+  margin: 0;
+}
+.auth-form .form-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  border-top: 0;
+  padding-top: 0.25rem;
+  margin-bottom: 1.25rem;
+}
+.auth-form .form-actions > a {
+  align-self: flex-end;
+  font-size: 0.875rem;
+}
+.auth-form .btn,
+.google-sign-in .btn {
+  width: 100%;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+}
+.google-sign-in {
+  margin: 1.5rem 0;
+}
+.google-sign-in > .detail-hint {
+  text-align: center;
+  margin: 1.25rem 0;
+  font-size: 0.875rem;
+}
+.auth-form .auth-switch,
+.auth-form .auth-legal,
+.auth-footer {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.form-grid > *,
+.detail-properties > *,
+.personal-work-grid > * {
+  min-width: 0;
+}
+.page-heading,
+.dashboard-toolbar,
+.heading-actions,
+.project-toolbar,
+.project-actions,
+.filter-actions {
+  flex-wrap: wrap;
+}
+.session-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-page {
+    min-height: 100svh;
+    padding: 1.5rem 1rem;
+    gap: 1.5rem;
+  }
+  .auth-card {
+    padding: 1.5rem;
+  }
+  .toolbar-row input[type='search'] {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .toolbar-row select {
+    max-width: 100%;
+  }
+}
 .auth-form > p {
   color: var(--muted);
   line-height: 20px;
@@ -101,8 +209,8 @@ a.nav-link {
 .auth-legal,
 .auth-footer {
   color: var(--faint);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 .auth-switch a,
 .auth-legal a,
@@ -351,13 +459,13 @@ a.nav-link {
 }
 .toolbar-row input[type='search'] {
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: 1rem;
   min-width: 180px;
   flex: 1;
 }
 .toolbar-row select {
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .stat-grid {
   display: grid;
@@ -528,5 +636,689 @@ a.nav-link {
   }
   .auth-card {
     padding: 20px;
+  }
+}
+/* Personal tracker: readable everyday controls, with advanced tools tucked away. */
+.personal-today {
+  display: grid;
+  gap: 1.25rem;
+}
+.personal-account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0.75rem;
+  font-size: 0.875rem;
+}
+.more-tools {
+  margin: 1rem 0;
+}
+.more-tools > summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding: 0.75rem;
+  font-size: 0.875rem;
+}
+.scope-caption {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin: 0;
+}
+.quick-capture {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 1.25rem;
+}
+.quick-capture input {
+  flex: 1 1 16rem;
+  font-size: 1rem;
+}
+.quick-capture select {
+  max-width: 15rem;
+  font-size: 0.875rem;
+}
+.personal-work-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+.personal-task {
+  display: flex;
+  gap: 0.875rem;
+  align-items: center;
+  padding: 1.125rem 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.personal-task-list .section-head {
+  margin-bottom: 1rem;
+}
+.personal-task-name {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+}
+.personal-task-name strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.personal-task-name small {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  margin-top: 0.4rem;
+}
+.personal-task .task-check {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.personal-task .task-check svg {
+  opacity: 0.2;
+}
+.personal-task .task-check:hover svg {
+  opacity: 1;
+}
+.personal-task .task-check.checked svg {
+  opacity: 1;
+}
+.personal-help {
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.personal-list-footer {
+  padding: 1rem;
+}
+.advanced-options {
+  margin: 1rem 0;
+  width: 100%;
+}
+.advanced-options > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.875rem;
+  padding: 0.75rem 0;
+}
+.advanced-options[open] > summary {
+  margin-bottom: 0.75rem;
+}
+.task-filters {
+  width: auto;
+  margin: 0;
+}
+.task-filters[open] {
+  flex-basis: 100%;
+  order: 1;
+}
+.advanced-options label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.section-head h2 {
+  font-size: 1rem;
+}
+.section-head p,
+.task-form label,
+.detail-properties label {
+  font-size: 0.875rem;
+}
+.nav-link {
+  font-size: 0.9375rem;
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+.filter-actions [hidden] {
+  display: none;
+}
+.focus-meta,
+.focus-foot {
+  font-size: 0.8125rem;
+}
+@media (max-width: 900px) {
+  .personal-work-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .quick-capture input {
+    flex-basis: 100%;
+  }
+  .quick-capture select {
+    flex: 1;
+    max-width: none;
+  }
+  .personal-task {
+    padding: 1rem;
+  }
+}
+
+/* Keep shared controls aligned with their card headings at every breakpoint. */
+.task-card > .toolbar-row {
+  padding: 0 1.25rem 1rem;
+  margin-bottom: 0;
+}
+.task-card .section-head h2 {
+  font-size: 1rem;
+}
+.task-card .section-head p,
+.task-card .section-head .btn {
+  font-size: 0.875rem;
+}
+.personal-task-name time {
+  white-space: nowrap;
+}
+.task-form > p,
+.setting-row h3,
+.settings-nav,
+.setting-row .btn,
+.task-form .btn {
+  font-size: 0.875rem;
+}
+.setting-row p,
+.field-hint {
+  font-size: 0.8125rem;
+}
+.setting-row input:not([type='checkbox']),
+.setting-row select {
+  font-size: 1rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+}
+.setting-row > * {
+  min-width: 0;
+}
+.setting-row .inline-form,
+.project-filter {
+  flex-wrap: wrap;
+}
+.detail-properties input,
+.detail-properties select {
+  font-size: 1rem;
+  min-height: 2.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.detail-properties .advanced-options input,
+.detail-properties .advanced-options select {
+  width: 100%;
+}
+.task-detail .btn,
+.task-detail h3 {
+  font-size: 0.875rem;
+}
+.detail-description {
+  font-size: 1rem;
+}
+@media (max-width: 640px) {
+  .toolbar-row input[type='search'] {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .task-card > .toolbar-row {
+    padding: 0 1rem 1rem;
+  }
+  .setting-row .inline-form {
+    width: 100%;
+  }
+  .detail-properties > label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .detail-properties > label input,
+  .detail-properties > label select {
+    width: 100%;
+  }
+}
+
+/* Shared card gutters and controls: report, delivery and activity views use
+   the same alignment as their headings, including their loading state. */
+.card > .toolbar-row {
+  padding: 0 1.375rem 1rem;
+  margin: 0;
+}
+.toolbar-row {
+  align-items: center;
+}
+.toolbar-row select,
+.toolbar-row input,
+.toolbar-row .btn,
+.quick-capture input,
+.quick-capture select,
+.quick-capture .btn {
+  box-sizing: border-box;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  line-height: 1.25;
+}
+.toolbar-row select,
+.toolbar-row input,
+.quick-capture select {
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  max-width: 100%;
+}
+.quick-capture {
+  align-items: center;
+}
+.quick-capture select {
+  min-width: 10rem;
+}
+.toolbar-row .date-input {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  margin: 0;
+}
+select:focus {
+  border-color: var(--accent);
+}
+select:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+.skeleton-list {
+  padding: 1.375rem;
+}
+.report-table-wrap {
+  margin: 1rem 1.375rem 1.375rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+.report-table-wrap .config-table {
+  min-width: 26rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.report-table-wrap .config-table th,
+.report-table-wrap .config-table td {
+  padding: 0.875rem 1rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.report-table-wrap .config-table th {
+  font-size: 0.8125rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.report-table-wrap .config-table th:first-child,
+.report-table-wrap .config-table td:first-child {
+  text-align: left;
+  white-space: normal;
+  min-width: 10rem;
+}
+.report-table-wrap .text-link {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.analytics-page .stat {
+  min-width: 0;
+}
+.analytics-page .stat span {
+  line-height: 1.5;
+}
+.analytics-page .dashboard-grid.middle-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.development-page .dashboard-grid.middle-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.activity-filters,
+.delivery-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+}
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.filter-field input,
+.filter-field select {
+  width: 100%;
+  min-width: 0;
+}
+.repo-head {
+  flex-wrap: wrap;
+}
+.repo-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.task-table .table-head {
+  font-size: 0.8125rem;
+}
+.task-table .table-head > span:nth-child(4) {
+  text-align: right;
+}
+.task-table .estimate {
+  justify-content: flex-end;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.task-table .task-title > span {
+  font-size: 0.875rem;
+}
+@media (max-width: 1000px) {
+  .analytics-page .dashboard-grid.middle-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .development-page .dashboard-grid.middle-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.completion-control {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.task-check {
+  width: 1.25rem;
+  height: 1.25rem;
+  transition:
+    background 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.task-check.checked svg {
+  opacity: 1;
+  animation: task-check-pop 180ms ease-out;
+}
+.task-check.is-saving {
+  opacity: 1;
+  cursor: progress;
+  box-shadow: 0 0 0 3px var(--green-wash);
+}
+.task-done .personal-task-name strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.personal-task,
+.task-row {
+  transition: background 180ms;
+}
+.personal-task:has(.is-saving),
+.task-row:has(.is-saving) {
+  background: var(--green-wash);
+}
+@keyframes task-check-pop {
+  from {
+    transform: scale(0.5);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-check.checked svg,
+  .skeleton-row {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .card > .toolbar-row {
+    padding: 0 1rem 1rem;
+  }
+  .skeleton-list {
+    padding: 1rem;
+  }
+  .report-table-wrap {
+    margin: 1rem;
+  }
+  .toolbar-row .date-input {
+    flex: 1 1 100%;
+  }
+  .toolbar-row .date-input input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Report cards share one content gutter instead of inheriting task-drawer
+   spacing. These rules also apply to the same weekly-goals card in Planner. */
+.report-card-body,
+.goals-body,
+.bar-list {
+  padding: 1.25rem 1.375rem 1.375rem;
+}
+.report-card-body .detail-history-heading {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 1rem 0 0.75rem;
+  padding: 1rem 0 0;
+}
+.report-card-body > .detail-history-heading:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.report-card-body .detail-hint,
+.goals-body > .detail-hint {
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.report-task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+.report-task-row:first-child {
+  padding-top: 0;
+}
+.report-task-row:last-child {
+  border-bottom: 0;
+}
+.report-task-row .text-link {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.report-task-row small {
+  color: var(--muted);
+  text-align: right;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.bar-row {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-rows: minmax(2.625rem, auto) 0.25rem;
+  align-items: start;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.bar-row > span:first-child {
+  overflow-wrap: anywhere;
+}
+.bar-row > span:first-child > small {
+  display: block;
+  font-size: 0.8125rem;
+}
+.bar-row > span:nth-child(2) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bar-list > .empty {
+  padding: 1rem 0;
+}
+.goals-body > .goal-progress {
+  margin: 0 0 1rem;
+}
+.goals-body .goal-row {
+  flex: 1;
+  margin: 0;
+  font-size: 0.875rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goals-body > .inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  margin: 1rem 0 0;
+}
+.quick-capture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) auto;
+  align-items: stretch;
+}
+.quick-capture > input,
+.quick-capture > select,
+.quick-capture > .btn,
+.goals-body > .inline-form > input,
+.goals-body > .inline-form > .btn {
+  box-sizing: border-box;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  max-height: 2.75rem;
+  margin: 0;
+  width: 100%;
+  line-height: 1.25;
+  font-size: 0.875rem;
+}
+.quick-capture > .btn,
+.goals-body > .inline-form > .btn {
+  padding: 0 1rem;
+}
+.journal-card .task-form textarea {
+  border: 1px solid color-mix(in srgb, var(--muted) 65%, var(--border));
+  background: var(--bg);
+  border-radius: 0.5rem;
+  padding: 0.875rem;
+  width: 100%;
+  min-height: 7rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.review-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.review-grid > label {
+  min-width: 0;
+}
+.journal-entry {
+  padding: 1.25rem 1.375rem;
+}
+@media (max-width: 640px) {
+  .report-card-body,
+  .goals-body,
+  .bar-list {
+    padding: 1rem;
+  }
+  .quick-capture {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .quick-capture > input {
+    grid-column: 1 / -1;
+  }
+  .quick-capture > select {
+    min-width: 0;
+    max-width: none;
+  }
+  .report-task-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .report-task-row small {
+    text-align: left;
+  }
+}
+
+/* Final layout audit: keep date navigation and inline form controls on one
+   baseline, with configuration tables contained inside the card gutter. */
+.section-head {
+  flex-wrap: wrap;
+  row-gap: 1rem;
+}
+.section-head > div:first-child {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+.section-head > .inline-form {
+  flex-wrap: wrap;
+  margin: 0;
+}
+.inline-form:has(> input:not([type='checkbox'])) > input,
+.inline-form:has(> input:not([type='checkbox'])) > select,
+.inline-form:has(> input:not([type='checkbox'])) > .btn {
+  box-sizing: border-box;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+.inline-form:has(> input:not([type='checkbox'])) > .btn {
+  font-size: 0.875rem;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.inline-form > input:not([type='checkbox']) {
+  border-color: color-mix(in srgb, var(--muted) 55%, var(--border));
+}
+.date-toolbar {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  width: min(100%, 24rem);
+  align-items: center;
+}
+.date-toolbar > .btn {
+  width: 2.75rem;
+  padding: 0;
+}
+.date-toolbar .date-input {
+  min-width: 0;
+  white-space: nowrap;
+}
+.date-toolbar .date-input input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+.workspace-settings-page .config-table-wrap {
+  margin: 1rem 1.375rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+.workspace-settings-page .config-table {
+  min-width: 38rem;
+  font-size: 0.875rem;
+}
+.workspace-settings-page .config-table th,
+.workspace-settings-page .config-table td {
+  padding: 0.75rem 0.875rem;
+}
+.workspace-settings-page .config-table th {
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.workspace-settings-page .card > .inline-form {
+  margin: 1rem 1.375rem 1.375rem;
+  flex-wrap: wrap;
+}
+.workspace-settings-page .card > .inline-form > input {
+  flex: 1 1 12rem;
+}
+@media (max-width: 640px) {
+  .workspace-settings-page .config-table-wrap,
+  .workspace-settings-page .card > .inline-form {
+    margin: 1rem;
   }
 }

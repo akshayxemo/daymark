@@ -62,7 +62,7 @@ export function PlannerPage() {
           title="Your weekly canvas"
           subtitle="Drag tasks between days, or open a task to change its date. Every move is recorded."
           action={
-            <div className="toolbar-row">
+            <div className="toolbar-row date-toolbar">
               <Button
                 variant="outline"
                 size="sm"

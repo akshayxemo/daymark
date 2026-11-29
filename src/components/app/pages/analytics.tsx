@@ -5,14 +5,20 @@ import { useReport } from '@/lib/api/queries';
 import { formatIsoDate, hoursLabel, rangeForPeriod } from '@/lib/dates';
 import { useApp } from '../context';
 import { colorValue } from '../cards';
-import { LoadingRows, SectionHead } from '../shared';
+import { ErrorNote, LoadingRows, SectionHead } from '../shared';
 
 export function AnalyticsPage() {
   const app = useApp();
   const range = rangeForPeriod(app.period, app.today, app.settings.weekStartsOn);
   const report = useReport({ ...range, workspaceId: app.workspaceId });
   const data = report.data;
-  if (!data) return <LoadingRows rows={8} />;
+  if (!data)
+    return (
+      <section className="card">
+        <ErrorNote error={report.error} />
+        {!report.error && <LoadingRows rows={8} />}
+      </section>
+    );
   const daily = data.daily.map((d) => ({
     ...d,
     label: formatIsoDate(d.day),
@@ -22,7 +28,13 @@ export function AnalyticsPage() {
   const maxPhase = Math.max(1, ...data.time.byPhase.map((p) => p.seconds));
   const maxOpen = Math.max(1, ...data.phases.map((p) => p.total));
   return (
-    <div className="page-stack">
+    <div className="page-stack analytics-page">
+      <ErrorNote error={report.error} />
+      {report.isFetching && (
+        <p className="muted" role="status">
+          Updating report…
+        </p>
+      )}
       <div className="stat-grid">
         <div className="stat">
           <strong>{data.completion.completed}</strong>
@@ -213,56 +225,70 @@ export function AnalyticsPage() {
             title="Estimated versus actual"
             subtitle="Completed tasks with both an estimate and tracked time"
           />
-          <table className="config-table">
-            <thead>
-              <tr>
-                <th scope="col">Task</th>
-                <th scope="col">Estimate</th>
-                <th scope="col">Actual</th>
-                <th scope="col">Ratio</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.estimation.tasks.slice(0, 12).map((row) => (
-                <tr key={row.taskId}>
-                  <td>
-                    <button className="text-link" onClick={() => app.openTask(row.taskId)}>
-                      {row.reference} {row.title}
-                    </button>
-                  </td>
-                  <td>{row.estimatedMinutes}m</td>
-                  <td>{row.actualMinutes}m</td>
-                  <td>{row.ratio}</td>
+          <div
+            className="report-table-wrap"
+            role="region"
+            aria-label="Estimated versus actual"
+            tabIndex={0}
+          >
+            <table className="config-table">
+              <thead>
+                <tr>
+                  <th scope="col">Task</th>
+                  <th scope="col">Estimate</th>
+                  <th scope="col">Actual</th>
+                  <th scope="col">Ratio</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.estimation.tasks.slice(0, 12).map((row) => (
+                  <tr key={row.taskId}>
+                    <td>
+                      <button className="text-link" onClick={() => app.openTask(row.taskId)}>
+                        {row.reference} {row.title}
+                      </button>
+                    </td>
+                    <td>{row.estimatedMinutes}m</td>
+                    <td>{row.actualMinutes}m</td>
+                    <td>{row.ratio}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!data.estimation.tasks.length && (
             <p className="empty">No completed tasks with estimates and time yet.</p>
           )}
         </section>
         <section className="card">
           <SectionHead title="Carryover trend" subtitle="Tasks carried forward per planning week" />
-          <table className="config-table">
-            <thead>
-              <tr>
-                <th scope="col">Week of</th>
-                <th scope="col">Planned</th>
-                <th scope="col">Carried over</th>
-                <th scope="col">Rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.carryover.map((row) => (
-                <tr key={row.week}>
-                  <td>{formatIsoDate(row.week)}</td>
-                  <td>{row.planned}</td>
-                  <td>{row.carriedOver}</td>
-                  <td>{row.rate}%</td>
+          <div
+            className="report-table-wrap"
+            role="region"
+            aria-label="Carryover trend"
+            tabIndex={0}
+          >
+            <table className="config-table">
+              <thead>
+                <tr>
+                  <th scope="col">Week of</th>
+                  <th scope="col">Planned</th>
+                  <th scope="col">Carried over</th>
+                  <th scope="col">Rate</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.carryover.map((row) => (
+                  <tr key={row.week}>
+                    <td>{formatIsoDate(row.week)}</td>
+                    <td>{row.planned}</td>
+                    <td>{row.carriedOver}</td>
+                    <td>{row.rate}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!data.carryover.length && <p className="empty">No planning records in this period.</p>}
         </section>
       </div>
@@ -272,28 +298,35 @@ export function AnalyticsPage() {
           title="Deliveries by environment"
           subtitle="Successful merges, deployments and verifications. Failed records are shown separately and never counted as delivered."
         />
-        <table className="config-table">
-          <thead>
-            <tr>
-              <th scope="col">Environment</th>
-              <th scope="col">Merged</th>
-              <th scope="col">Deployed</th>
-              <th scope="col">Verified</th>
-              <th scope="col">Failed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.deliveries.successfulByEnvironment.map((row) => (
-              <tr key={row.environment}>
-                <td>{row.environment}</td>
-                <td>{row.merged}</td>
-                <td>{row.deployed}</td>
-                <td>{row.verified}</td>
-                <td>{row.failed}</td>
+        <div
+          className="report-table-wrap"
+          role="region"
+          aria-label="Deliveries by environment"
+          tabIndex={0}
+        >
+          <table className="config-table">
+            <thead>
+              <tr>
+                <th scope="col">Environment</th>
+                <th scope="col">Merged</th>
+                <th scope="col">Deployed</th>
+                <th scope="col">Verified</th>
+                <th scope="col">Failed</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.deliveries.successfulByEnvironment.map((row) => (
+                <tr key={row.environment}>
+                  <td>{row.environment}</td>
+                  <td>{row.merged}</td>
+                  <td>{row.deployed}</td>
+                  <td>{row.verified}</td>
+                  <td>{row.failed}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <div className="insight-note">

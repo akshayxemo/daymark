@@ -10,7 +10,10 @@ export type StartTimerInput = z.infer<typeof startTimerSchema>;
 
 export const stopTimerSchema = z.object({
   description: z.string().trim().max(500).optional(),
+  sessionId: uuidSchema.optional(),
+  requestedAt: isoDateTimeSchema.optional(),
 });
+export type StopTimerInput = z.infer<typeof stopTimerSchema>;
 
 export const updateSessionSchema = z.object({
   description: z.string().trim().max(500).optional(),

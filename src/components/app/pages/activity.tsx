@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useActivity, useProjects } from '@/lib/api/queries';
 import { useApp } from '../context';
 import { ActivityList } from '../cards';
-import { ErrorNote, SectionHead } from '../shared';
+import { ErrorNote, LoadingRows, SectionHead } from '../shared';
 
 const PAGE = 50;
 const groups = [
@@ -47,39 +47,49 @@ export function ActivityPage() {
     <section className="card activity-card">
       <SectionHead
         title="A record of moving forward"
-        subtitle={`${total} event${total === 1 ? '' : 's'} · append-only, never rewritten`}
+        subtitle={
+          activity.isLoading
+            ? 'Loading activity…'
+            : `${total} event${total === 1 ? '' : 's'} · append-only, never rewritten`
+        }
       />
-      <div className="toolbar-row">
-        <select
-          value={types}
-          onChange={(e) => {
-            setTypes(e.target.value);
-            reset();
-          }}
-          aria-label="Event type"
-        >
-          {groups.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={projectId}
-          onChange={(e) => {
-            setProjectId(e.target.value);
-            reset();
-          }}
-          aria-label="Project"
-        >
-          <option value="">Any project</option>
-          {(projects.data ?? []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <label className="date-input">
+      <div className="toolbar-row activity-filters">
+        <label className="filter-field">
+          Event
+          <select
+            value={types}
+            onChange={(e) => {
+              setTypes(e.target.value);
+              reset();
+            }}
+            aria-label="Event type"
+          >
+            {groups.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="filter-field">
+          Project
+          <select
+            value={projectId}
+            onChange={(e) => {
+              setProjectId(e.target.value);
+              reset();
+            }}
+            aria-label="Project"
+          >
+            <option value="">Any project</option>
+            {(projects.data ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="filter-field">
           From{' '}
           <input
             type="date"
@@ -91,7 +101,7 @@ export function ActivityPage() {
             aria-label="From date"
           />
         </label>
-        <label className="date-input">
+        <label className="filter-field">
           To{' '}
           <input
             type="date"
@@ -105,7 +115,10 @@ export function ActivityPage() {
         </label>
       </div>
       <ErrorNote error={activity.error} />
-      <ActivityList events={activity.data?.items ?? []} showDate />
+      {activity.isLoading && <LoadingRows />}
+      {!activity.isLoading && !activity.error && (
+        <ActivityList events={activity.data?.items ?? []} showDate />
+      )}
       {total > PAGE && (
         <div className="pager">
           <Button

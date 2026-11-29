@@ -13,7 +13,7 @@ import {
   TimeChart,
   TodayTasksCard,
 } from '../cards';
-import { LoadingRows, SectionHead } from '../shared';
+import { ErrorNote, LoadingRows, SectionHead } from '../shared';
 
 const periodLabels = { today: 'Today', week: 'This week', month: 'This month' } as const;
 
@@ -22,7 +22,13 @@ export function OverviewPage() {
   const overview = useOverview({ period: app.period, workspaceId: app.workspaceId });
   const activity = useActivity({ workspaceId: app.workspaceId, limit: 6 });
   const data = overview.data;
-  if (!data) return <LoadingRows rows={8} />;
+  if (!data)
+    return (
+      <section className="card">
+        <ErrorNote error={overview.error} />
+        {!overview.error && <LoadingRows rows={8} />}
+      </section>
+    );
   const hidden = app.hiddenWidgets;
   const plannedPercent = data.plannedToday.total
     ? Math.round((data.plannedToday.completed / data.plannedToday.total) * 100)
@@ -120,9 +126,9 @@ function MiniTaskList({
   const app = useApp();
   if (!tasks.length) return <p className="detail-hint">{empty}</p>;
   return (
-    <div className="activity-list">
+    <div className="report-mini-list">
       {tasks.map((task) => (
-        <div className="subtask-row" key={task.id}>
+        <div className="report-task-row" key={task.id}>
           <button className="text-link" onClick={() => app.openTask(task.id)}>
             {task.title}
           </button>
@@ -149,20 +155,22 @@ function AttentionCard({
         subtitle="Overdue, blocked and unfinished from earlier days"
         action={<AlertTriangle size={16} className="muted" />}
       />
-      <h3 className="detail-history-heading">Overdue</h3>
-      <MiniTaskList
-        tasks={overdue}
-        empty="Nothing overdue."
-        meta={(t) => `due ${t.dueDate ? formatIsoDate(t.dueDate) : ''}`}
-      />
-      <h3 className="detail-history-heading">Blocked or waiting</h3>
-      <MiniTaskList tasks={blocked} empty="Nothing blocked." meta={(t) => t.status.name} />
-      <h3 className="detail-history-heading">Planned earlier, still open</h3>
-      <MiniTaskList
-        tasks={carryover}
-        empty="No unfinished work from earlier days."
-        meta={(t) => (t.plannedDate ? formatIsoDate(t.plannedDate) : '')}
-      />
+      <div className="report-card-body">
+        <h3 className="detail-history-heading">Overdue</h3>
+        <MiniTaskList
+          tasks={overdue}
+          empty="Nothing overdue."
+          meta={(t) => `due ${t.dueDate ? formatIsoDate(t.dueDate) : ''}`}
+        />
+        <h3 className="detail-history-heading">Blocked or waiting</h3>
+        <MiniTaskList tasks={blocked} empty="Nothing blocked." meta={(t) => t.status.name} />
+        <h3 className="detail-history-heading">Planned earlier, still open</h3>
+        <MiniTaskList
+          tasks={carryover}
+          empty="No unfinished work from earlier days."
+          meta={(t) => (t.plannedDate ? formatIsoDate(t.plannedDate) : '')}
+        />
+      </div>
     </section>
   );
 }
@@ -175,13 +183,15 @@ function UpcomingCard({ tasks }: { tasks: TaskSummary[] }) {
         subtitle="Due in the next seven days"
         action={<CalendarClock size={16} className="muted" />}
       />
-      <MiniTaskList
-        tasks={tasks}
-        empty="No deadlines this week."
-        meta={(t) =>
-          `${t.dueDate ? formatIsoDate(t.dueDate, { weekday: true }) : ''}${t.estimatedMinutes ? ` · ${hoursLabel(t.estimatedMinutes * 60)}` : ''}`
-        }
-      />
+      <div className="report-card-body">
+        <MiniTaskList
+          tasks={tasks}
+          empty="No deadlines this week."
+          meta={(t) =>
+            `${t.dueDate ? formatIsoDate(t.dueDate, { weekday: true }) : ''}${t.estimatedMinutes ? ` · ${hoursLabel(t.estimatedMinutes * 60)}` : ''}`
+          }
+        />
+      </div>
     </section>
   );
 }

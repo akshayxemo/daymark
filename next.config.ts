@@ -18,14 +18,21 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   devIndicators: false,
+  allowedDevOrigins: ['127.0.0.1'],
   // Node-only packages stay external to the server bundle.
   serverExternalPackages: ['postgres', 'nodemailer'],
+  async redirects() {
+    return [
+      { source: '/app', destination: '/dashboard/today', permanent: false },
+      { source: '/app/:path*', destination: '/dashboard/:path*', permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: '/(.*)', headers: securityHeaders },
       {
         // Authenticated application routes must never be cached by shared caches.
-        source: '/app/:path*',
+        source: '/dashboard/:path*',
         headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },
       {

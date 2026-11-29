@@ -161,7 +161,7 @@ export default async function HomePage({
   // Reopening the origin should resume work. An explicit Home link keeps
   // the public page available without signing the user out.
   const { home } = await searchParams;
-  if (home !== '1' && (await getSession())) redirect('/app');
+  if (home !== '1' && (await getSession())) redirect('/dashboard/today');
   return (
     <>
       <script

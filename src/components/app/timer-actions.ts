@@ -1,43 +1,131 @@
 'use client';
-import { api } from '@/lib/api/client';
-import { useApiMutation, useTimer } from '@/lib/api/queries';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from '@/lib/api/client';
+import { keys, useTimer } from '@/lib/api/queries';
 import type { TimerState } from '@/lib/api/types';
 import { useApp } from './context';
 
-/** Timer controls shared by the focus card, the floating timer and the task drawer. */
+type StopIntent = {
+  sessionId: string;
+  requestedAt: string;
+  description?: string;
+  frozen: TimerState;
+};
+const intentKey = ['timer-stop-intent'] as const;
+const mutationKey = ['timer-action'] as const;
+
+/** One pending stop shared across every timer control. Lost responses can be
+ * retried against the same session without stopping a newer session. */
 export function useTimerActions() {
   const { toast } = useApp();
+  const client = useQueryClient();
   const timer = useTimer();
-  const start = useApiMutation(
-    (input: { taskId: string; phaseId?: string | null; description?: string }) =>
-      api.post<TimerState>('/time/timer/start', input),
-    'timer',
-    { onSuccess: () => toast('Focus session started') },
-  );
-  const pause = useApiMutation(() => api.post<TimerState>('/time/timer/pause'), 'timer');
-  const resume = useApiMutation(() => api.post<TimerState>('/time/timer/resume'), 'timer');
-  const stop = useApiMutation(
-    (input: { description?: string } = {}) =>
-      api.post<{ state: TimerState }>('/time/timer/stop', input),
-    'timer',
-    { onSuccess: () => toast('Focus session saved to time tracking') },
-  );
-  const cancel = useApiMutation(() => api.post<TimerState>('/time/timer/cancel'), 'timer', {
-    onSuccess: () => toast('Timer discarded'),
+  const pending = useQuery<StopIntent | null>({
+    queryKey: intentKey,
+    queryFn: () => null,
+    enabled: false,
+    initialData: null,
   });
-  const busy =
-    start.isPending || pause.isPending || resume.isPending || stop.isPending || cancel.isPending;
+  const busy = useIsMutating({ mutationKey }) > 0;
+  const action = useMutation({
+    mutationKey,
+    scope: { id: 'timer-actions' },
+    mutationFn: async (input: { action: string; body?: unknown }) => {
+      if (input.action === 'stop')
+        return (await api.post<{ state: TimerState }>('/time/timer/stop', input.body)).state;
+      return api.post<TimerState>(`/time/timer/${input.action}`, input.body);
+    },
+    onSuccess: (state, input) => {
+      client.setQueryData(keys.timer, state);
+      if (input.action === 'stop') client.setQueryData(intentKey, null);
+      toast(
+        input.action === 'stop'
+          ? 'Session saved'
+          : input.action === 'start'
+            ? 'Timer started'
+            : input.action === 'cancel'
+              ? 'Timer discarded'
+              : input.action === 'pause'
+                ? 'Timer paused'
+                : 'Timer resumed',
+      );
+      const prefixes =
+        input.action === 'start'
+          ? ['tasks', 'task', 'activity', 'bootstrap']
+          : ['time', 'task', 'analytics', 'activity'];
+      void Promise.all(
+        prefixes.map((prefix) => client.invalidateQueries({ queryKey: [prefix] })),
+      ).catch(() => {});
+    },
+    onError: (error, input) => {
+      if (
+        input.action === 'stop' &&
+        !(error instanceof ApiError && error.status >= 400 && error.status < 500)
+      ) {
+        toast('Session not confirmed saved. Press Stop again to retry.');
+      } else {
+        client.setQueryData(intentKey, null);
+        void client.invalidateQueries({ queryKey: keys.timer });
+        toast(error.message || 'Could not save. Please try again.');
+      }
+    },
+  });
+  const run = (name: string, body?: unknown) => {
+    if (busy) return;
+    if (client.getQueryData<StopIntent | null>(intentKey)) {
+      toast('Retry Stop to save your previous session first.');
+      return;
+    }
+    action.mutate({ action: name, body });
+  };
+  const stop = (description?: string) => {
+    if (busy) return;
+    let intent = client.getQueryData<StopIntent | null>(intentKey);
+    const state = client.getQueryData<TimerState>(keys.timer);
+    if (!intent) {
+      if (!state?.active) return;
+      const now = Date.now();
+      const sinceResponse = Math.max(
+        0,
+        now - (client.getQueryState(keys.timer)?.dataUpdatedAt ?? now),
+      );
+      const elapsed =
+        state.active.elapsedSeconds +
+        (state.active.status === 'running' ? Math.floor(sinceResponse / 1000) : 0);
+      const requestedAt = new Date(Date.parse(state.serverTime) + sinceResponse).toISOString();
+      intent = {
+        sessionId: state.active.sessionId,
+        requestedAt,
+        description,
+        frozen: {
+          ...state,
+          serverTime: new Date(now).toISOString(),
+          active: { ...state.active, status: 'paused', elapsedSeconds: elapsed },
+        },
+      };
+      client.setQueryData(intentKey, intent);
+    }
+    action.mutate({
+      action: 'stop',
+      body: {
+        sessionId: intent.sessionId,
+        requestedAt: intent.requestedAt,
+        description: intent.description,
+      },
+    });
+  };
   return {
-    state: timer.data,
+    state: pending.data?.frozen ?? timer.data,
     isLoading: timer.isLoading,
     busy,
+    saving: Boolean(pending.data) && busy,
+    needsRetry: Boolean(pending.data) && !busy,
     start: (taskId: string, extra?: { phaseId?: string | null; description?: string }) =>
-      start.mutate({ taskId, ...extra }),
-    pause: () => pause.mutate(undefined),
-    resume: () => resume.mutate(undefined),
-    toggle: () =>
-      timer.data?.active?.status === 'running' ? pause.mutate(undefined) : resume.mutate(undefined),
-    stop: (description?: string) => stop.mutate(description ? { description } : {}),
-    cancel: () => cancel.mutate(undefined),
+      run('start', { taskId, ...extra }),
+    pause: () => run('pause'),
+    resume: () => run('resume'),
+    toggle: () => run(timer.data?.active?.status === 'running' ? 'pause' : 'resume'),
+    stop,
+    cancel: () => run('cancel'),
   };
 }

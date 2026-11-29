@@ -1,5 +1,6 @@
 'use client';
 import { FolderKanban, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { api, ApiError } from '@/lib/api/client';
@@ -58,7 +59,14 @@ export function ProjectsPage() {
               <FolderKanban size={23} />
             </div>
             <WorkspaceTag workspaceId={project.workspaceId} />
-            <h2>{project.name}</h2>
+            <h2>
+              <Link
+                href={`/dashboard/tasks?project=${project.id}`}
+                onClick={() => app.setWorkspaceFilter(project.workspaceId)}
+              >
+                {project.name}
+              </Link>
+            </h2>
             {project.description && <p>{project.description}</p>}
             <p>
               {project.taskCount} tasks · {project.completedCount} completed ·{' '}
@@ -73,6 +81,13 @@ export function ProjectsPage() {
               />
             </div>
             <div className="project-actions">
+              <Link
+                className="btn btn-outline btn-sm"
+                href={`/dashboard/tasks?project=${project.id}`}
+                onClick={() => app.setWorkspaceFilter(project.workspaceId)}
+              >
+                Open tasks
+              </Link>
               <Button variant="outline" size="sm" onClick={() => setEditor(project)}>
                 Edit
               </Button>
@@ -214,18 +229,21 @@ function ProjectEditor({
               </select>
             )}
           </label>
-          <label>
-            Status
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="active">Active</option>
-              <option value="on_hold">On hold</option>
-              <option value="completed">Completed</option>
-            </select>
-          </label>
-          <label>
-            Due date
-            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-          </label>
+          <details className="advanced-options">
+            <summary>Dates and status</summary>
+            <label>
+              Status
+              <select value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="active">Active</option>
+                <option value="on_hold">On hold</option>
+                <option value="completed">Completed</option>
+              </select>
+            </label>
+            <label>
+              Due date
+              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </label>
+          </details>
         </div>
         <label>
           Description

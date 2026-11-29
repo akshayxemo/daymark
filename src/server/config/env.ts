@@ -39,6 +39,8 @@ const schema = z
       32,
       'BETTER_AUTH_SECRET must be at least 32 characters. Generate one with: openssl rand -base64 32',
     ),
+    GOOGLE_CLIENT_ID: optionalString,
+    GOOGLE_CLIENT_SECRET: optionalString,
 
     REGISTRATION_MODE: z.enum(registrationModes).default('open'),
     DEPLOYMENT_MODE: z.enum(deploymentModes).default('multi-user'),

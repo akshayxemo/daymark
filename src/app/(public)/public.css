@@ -711,7 +711,7 @@
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 56px;
-  padding: 48px 0 80px;
+  padding-block: 48px 80px;
 }
 .site-toc {
   position: sticky;
@@ -818,7 +818,7 @@
   font-size: 12.5px;
 }
 .site-legal {
-  padding: 48px 0 80px;
+  padding-block: 48px 80px;
 }
 
 /* ---- Final CTA ---------------------------------------------------------- */

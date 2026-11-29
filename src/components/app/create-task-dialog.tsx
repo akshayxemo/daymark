@@ -83,7 +83,7 @@ export function CreateTaskDialog() {
         onSubmit={form.handleSubmit((values) => create.mutate(values))}
         noValidate
       >
-        <p>Give it a name. You can figure out the rest along the way.</p>
+        <p>Name the task, choose a project if useful, and start.</p>
         <label>
           Task name
           <input
@@ -122,46 +122,51 @@ export function CreateTaskDialog() {
                 ))}
             </select>
           </label>
-          <label>
-            Type
-            <select {...form.register('taskTypeId')}>
-              <option value="">Default</option>
-              {types.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Priority
-            <select {...form.register('priority')}>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-          </label>
-          <label>
-            Estimate (minutes)
-            <input type="number" min="0" max="100000" {...form.register('estimatedMinutes')} />
-          </label>
-          <label>
-            Planned date
-            <input type="date" {...form.register('plannedDate')} />
-          </label>
-          <label>
-            Due date
-            <input type="date" {...form.register('dueDate')} />
-          </label>
         </div>
-        <label>
-          A little context
-          <textarea
-            rows={3}
-            placeholder="Notes, ideas, or a useful starting point…"
-            {...form.register('description')}
-          />
-        </label>
+        <details className="advanced-options">
+          <summary>More options</summary>
+          <div className="form-grid">
+            <label>
+              Type
+              <select {...form.register('taskTypeId')}>
+                <option value="">Default</option>
+                {types.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Priority
+              <select {...form.register('priority')}>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </label>
+            <label>
+              Estimate (minutes)
+              <input type="number" min="0" max="100000" {...form.register('estimatedMinutes')} />
+            </label>
+            <label>
+              Planned date
+              <input type="date" {...form.register('plannedDate')} />
+            </label>
+            <label>
+              Due date
+              <input type="date" {...form.register('dueDate')} />
+            </label>
+          </div>
+          <label>
+            A little context
+            <textarea
+              rows={3}
+              placeholder="Notes, ideas, or a useful starting point…"
+              {...form.register('description')}
+            />
+          </label>
+        </details>
         {error && !Object.keys(error.issues).length && (
           <p className="project-error" role="alert">
             {error.message}

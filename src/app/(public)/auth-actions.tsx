@@ -17,7 +17,7 @@ export function PublicAuthLink({
   const { data: session, isPending } = authClient.useSession();
   if (isPending) return null;
   return (
-    <Link className={className} href={session ? '/app' : href}>
+    <Link className={className} href={session ? '/dashboard/today' : href}>
       {session ? 'Open dashboard' : children}
     </Link>
   );

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
@@ -40,15 +41,25 @@ import {
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api/client';
 import { useApiMutation, useTasks } from '@/lib/api/queries';
-import { appSections, sectionForPath, settingsSections } from '@/lib/app-routes';
+import {
+  primaryAppSections,
+  moreAppSections,
+  sectionForPath,
+  settingsSections,
+} from '@/lib/app-routes';
 import { formatDuration, formatIsoDate } from '@/lib/dates';
 import { ALL_WORKSPACES, useApp } from './context';
-import { CreateTaskDialog } from './create-task-dialog';
-import { SearchPalette } from './search-palette';
 import { initials } from './shared';
-import { TaskDrawer } from './task-drawer';
 import { useTimerActions } from './timer-actions';
 import { useTimerClock } from './timer-clock';
+
+const CreateTaskDialog = dynamic(() =>
+  import('./create-task-dialog').then((module) => module.CreateTaskDialog),
+);
+const TaskDrawer = dynamic(() => import('./task-drawer').then((module) => module.TaskDrawer));
+const SearchPalette = dynamic(() =>
+  import('./search-palette').then((module) => module.SearchPalette),
+);
 
 const sectionIcons: Record<string, LucideIcon> = {
   LayoutDashboard,
@@ -94,19 +105,21 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const section = sectionForPath(pathname);
-  const pageName = section?.name ?? 'Overview';
+  const pageName = section?.name ?? 'Today';
   const [notifications, setNotifications] = useState(false);
   const [customize, setCustomize] = useState(false);
   const [phoneWidth, setPhoneWidth] = useState(false);
   const timer = useTimerActions();
-  const seconds = useTimerClock(timer.state);
-  const todayOpen = useTasks({
-    plannedFrom: app.today,
-    plannedTo: app.today,
-    completed: false,
-    limit: 1,
-    workspaceId: app.workspaceId,
-  });
+  const todayOpen = useTasks(
+    {
+      plannedFrom: app.today,
+      plannedTo: app.today,
+      completed: false,
+      limit: 1,
+      workspaceId: app.workspaceId,
+    },
+    notifications,
+  );
   const saveTheme = useApiMutation(
     (theme: 'dark' | 'light') => api.patch('/me/settings', { theme }),
     'settings',
@@ -137,8 +150,9 @@ export function AppShell({
   };
 
   const showFloatingTimer =
-    timer.state?.active && !['/app', '/app/my-day', '/app/time-tracking'].includes(pathname);
-  const showToolbar = !pathname.startsWith('/app/settings');
+    timer.state?.active &&
+    !['/dashboard/today', '/dashboard/my-day', '/dashboard/time-tracking'].includes(pathname);
+  const showToolbar = !pathname.startsWith('/dashboard/settings');
   const openToday = todayOpen.data?.total ?? 0;
   const firstName = user.name.split(' ')[0] ?? user.name;
 
@@ -156,7 +170,7 @@ export function AppShell({
         inert={phoneWidth && !app.mobileNavOpen}
         className={`sidebar ${app.mobileNavOpen ? 'mobile-open' : ''}`}
       >
-        <Link className="brand" href="/app">
+        <Link className="brand" href="/dashboard/today">
           <span className="brand-mark">
             <span />
             <span />
@@ -167,47 +181,16 @@ export function AppShell({
         <div className="sidebar-heading">
           YOUR SPACE<span>⌘ K</span>
         </div>
-        <button className="workspace-switch" onClick={() => app.setSearchOpen(true)}>
+        <div className="personal-account">
           <div className="avatar">{initials(user.name)}</div>
-          <div>
-            <strong>{firstName}’s space</strong>
-            <span>Private account</span>
-          </div>
-          <ChevronDown size={14} />
-        </button>
-        <div className="sidebar-heading workspace-heading">
-          WORKSPACES
-          <button aria-label="Create task in a workspace" onClick={() => app.openCreate()}>
-            <Plus size={13} />
-          </button>
+          <span>{firstName}’s tracker</span>
         </div>
-        <button
-          className={`workspace-nav ${app.workspaceFilter === ALL_WORKSPACES ? 'selected' : ''}`}
-          onClick={() => app.setWorkspaceFilter(ALL_WORKSPACES)}
-        >
-          <Globe2 size={16} />
-          All workspaces<span>{app.activeWorkspaces.reduce((n, w) => n + w.openTasks, 0)}</span>
-        </button>
-        {app.activeWorkspaces.map((workspace) => {
-          const Icon = workspaceIcons[workspace.icon] ?? BriefcaseBusiness;
-          return (
-            <button
-              key={workspace.id}
-              className={`workspace-nav ${app.workspaceFilter === workspace.id ? 'selected' : ''}`}
-              onClick={() => app.setWorkspaceFilter(workspace.id)}
-            >
-              <Icon size={16} className={`ws-icon color-${workspace.color}`} />
-              {workspace.name}
-              <span>{workspace.openTasks}</span>
-            </button>
-          );
-        })}
-        <div className="sidebar-heading manage-heading">MANAGE</div>
         <nav aria-label="Main navigation">
-          {appSections.map((item) => {
+          {primaryAppSections.map((item) => {
             const Icon = sectionIcons[item.icon] ?? LayoutDashboard;
             const active =
-              pathname === item.path || (item.path !== '/app' && pathname.startsWith(item.path));
+              pathname === item.path ||
+              (item.path !== '/dashboard/today' && pathname.startsWith(item.path));
             return (
               <Link
                 className={`nav-link ${active ? 'active' : ''}`}
@@ -219,10 +202,22 @@ export function AppShell({
                 {item.name === 'My day' && openToday > 0 && (
                   <span className="nav-count">{openToday}</span>
                 )}
-                {item.name === 'Overview' && active && <span className="nav-dot" />}
+                {item.name === 'Today' && active && <span className="nav-dot" />}
               </Link>
             );
           })}
+          <details className="more-tools">
+            <summary>More tools</summary>
+            {moreAppSections.map((item) => (
+              <Link
+                className={`nav-link ${pathname === item.path ? 'active' : ''}`}
+                key={item.path}
+                href={item.path}
+              >
+                {item.name}
+              </Link>
+            ))}
+          </details>
         </nav>
         <div className="sidebar-bottom">
           <Link className="nav-link" href="/?home=1">
@@ -235,8 +230,8 @@ export function AppShell({
             <ShieldCheck size={13} />
           </div>
           <Link
-            className={`nav-link ${pathname.startsWith('/app/settings') ? 'active' : ''}`}
-            href="/app/settings"
+            className={`nav-link ${pathname.startsWith('/dashboard/settings') ? 'active' : ''}`}
+            href="/dashboard/settings"
           >
             <Settings2 size={17} />
             Settings
@@ -306,7 +301,7 @@ export function AppShell({
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      router.push('/app/my-day');
+                      router.push('/dashboard/my-day');
                       setNotifications(false);
                     }}
                   >
@@ -330,8 +325,8 @@ export function AppShell({
               </div>
               <h1>{section?.headline ?? [...settingsSections][0]!.headline}</h1>
               <p>
-                {pageName === 'Overview'
-                  ? `Welcome back, ${firstName}. Here’s how your world is coming together.`
+                {pageName === 'Today'
+                  ? `Welcome back, ${firstName}. Pick a task and give it your attention.`
                   : 'Your work, your life, and everything you’re moving forward.'}
               </p>
             </div>
@@ -348,30 +343,18 @@ export function AppShell({
           </div>
           {showToolbar && (
             <div className="dashboard-toolbar">
-              <div className="view-tabs">
-                {[
-                  { label: 'Overview', href: '/app' },
-                  { label: 'Today', href: '/app/my-day' },
-                  { label: 'Insights', href: '/app/analytics' },
-                ].map((tab) => (
-                  <Link
-                    key={tab.href}
-                    className={pathname === tab.href ? 'active' : ''}
-                    href={tab.href}
-                  >
-                    {tab.label}
-                  </Link>
-                ))}
-              </div>
+              <p className="scope-caption">
+                Viewing {app.workspaceLabel(app.workspaceId)} · {pageName}
+              </p>
               <div className="filter-actions">
                 <label className="select-control">
                   <Globe2 size={13} />
                   <select
-                    aria-label="Filter workspace"
+                    aria-label="Filter personal or work"
                     value={app.workspaceFilter}
                     onChange={(event) => app.setWorkspaceFilter(event.target.value)}
                   >
-                    <option value={ALL_WORKSPACES}>All workspaces</option>
+                    <option value={ALL_WORKSPACES}>Personal + work</option>
                     {app.activeWorkspaces.map((workspace) => (
                       <option key={workspace.id} value={workspace.id}>
                         {workspace.name}
@@ -380,7 +363,14 @@ export function AppShell({
                   </select>
                   <ChevronDown size={12} />
                 </label>
-                <label className="select-control period-control">
+                <label
+                  className="select-control period-control"
+                  hidden={
+                    !pathname.includes('analytics') &&
+                    !pathname.includes('insights') &&
+                    !pathname.includes('time-tracking')
+                  }
+                >
                   <CalendarDays size={13} />
                   <select
                     aria-label="Report date range"
@@ -393,7 +383,7 @@ export function AppShell({
                   </select>
                   <ChevronDown size={12} />
                 </label>
-                {pathname === '/app' && (
+                {pathname === '/dashboard/insights' && (
                   <div className="customize-wrap">
                     <Button
                       aria-label="Customize dashboard"
@@ -443,18 +433,43 @@ export function AppShell({
           </footer>
         </main>
       </div>
-      {showFloatingTimer && timer.state?.active && (
+      {showFloatingTimer && <FloatingTimer />}
+      {app.createDefaults && <CreateTaskDialog />}
+      {app.selectedTaskId && <TaskDrawer taskId={app.selectedTaskId} />}
+      {app.searchOpen && <SearchPalette />}
+      {app.toastMessage && (
+        <div className="toast" role="status">
+          <Check size={15} />
+          {app.toastMessage}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Clock ticks stay in this small component instead of rerendering the whole shell. */
+function FloatingTimer() {
+  const app = useApp();
+  const timer = useTimerActions();
+  const seconds = useTimerClock(timer.state);
+  return (
+    <>
+      {' '}
+      {timer.state?.active && (
         <div className="floating-timer">
           <span className={`live-dot ${timer.state.active.status === 'running' ? 'live' : ''}`} />
           <button onClick={() => app.openTask(timer.state!.active!.task.id)}>
             {timer.state.active.task.title}
           </button>
           <strong>{formatDuration(seconds)}</strong>
+          {(timer.saving || timer.needsRetry) && (
+            <span role="status">{timer.saving ? 'Saving…' : 'Retry stop'}</span>
+          )}
           <Button
             size="icon"
             variant="ghost"
             onClick={timer.toggle}
-            disabled={timer.busy}
+            disabled={timer.busy || timer.needsRetry}
             aria-label="Pause or resume timer"
           >
             {timer.state.active.status === 'running' ? <Pause size={15} /> : <Play size={15} />}
@@ -470,15 +485,6 @@ export function AppShell({
           </Button>
         </div>
       )}
-      {app.createDefaults && <CreateTaskDialog />}
-      {app.selectedTaskId && <TaskDrawer taskId={app.selectedTaskId} />}
-      {app.searchOpen && <SearchPalette />}
-      {app.toastMessage && (
-        <div className="toast" role="status">
-          <Check size={15} />
-          {app.toastMessage}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

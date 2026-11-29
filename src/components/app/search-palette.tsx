@@ -73,7 +73,7 @@ export function SearchPalette() {
           <button
             key={project.id}
             onClick={() => {
-              router.push('/app/projects');
+              router.push('/dashboard/projects');
               close();
             }}
           >

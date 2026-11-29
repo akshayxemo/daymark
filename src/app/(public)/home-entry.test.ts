@@ -9,13 +9,15 @@ describe('home entry', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.redirect.mockImplementation(() => {
-      throw new Error('redirect:/app');
+      throw new Error('redirect:/dashboard/today');
     });
   });
   it('redirects a verified signed-in session to the dashboard', async () => {
     mocks.session.mockResolvedValue({ user: { id: 'signed-in-user' } });
-    await expect(HomePage({ searchParams: Promise.resolve({}) })).rejects.toThrow('redirect:/app');
-    expect(mocks.redirect).toHaveBeenCalledWith('/app');
+    await expect(HomePage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      'redirect:/dashboard/today',
+    );
+    expect(mocks.redirect).toHaveBeenCalledWith('/dashboard/today');
   });
   it('keeps the landing page for visitors without a session', async () => {
     mocks.session.mockResolvedValue(null);

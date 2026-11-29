@@ -20,14 +20,14 @@ test('register, verify email, onboard and run the full daily workflow', async ({
   // Reopening the site with the existing session resumes the dashboard.
   const reopened = await page.context().newPage();
   await reopened.goto('/');
-  await expect(reopened).toHaveURL(/\/app$/);
+  await expect(reopened).toHaveURL(/\/dashboard\/today$/);
   await reopened.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(reopened).toHaveURL(/\/?\?home=1$/);
   await expect(reopened.getByRole('heading', { level: 1, name: /clear record/i })).toBeVisible();
   await reopened.close();
 
   // Workspaces: Office and Personal exist; add a custom one.
-  await page.goto('/app/settings/workspaces');
+  await page.goto('/dashboard/settings/workspaces');
   await page.getByRole('button', { name: 'New workspace' }).click();
   const workspaceDialog = page.getByRole('dialog', { name: 'New workspace' });
   await workspaceDialog.getByLabel(/^Name/).fill('Side project');
@@ -36,7 +36,7 @@ test('register, verify email, onboard and run the full daily workflow', async ({
   await expect(page.getByRole('row', { name: /Office/ })).toBeVisible();
 
   // Project in Office.
-  await page.goto('/app/projects');
+  await page.goto('/dashboard/projects');
   await page.getByRole('button', { name: 'New project' }).click();
   const projectDialog = page.getByRole('dialog', { name: 'New project' });
   await projectDialog.getByLabel(/^Project name/).fill('Launch site');
@@ -50,18 +50,21 @@ test('register, verify email, onboard and run the full daily workflow', async ({
   await taskDialog.getByLabel(/^Task name/).fill('Ship the landing page');
   await taskDialog.getByLabel(/^Workspace/).selectOption({ label: 'Office' });
   await taskDialog.getByLabel(/^Project/).selectOption({ label: 'Launch site' });
+  await taskDialog.getByText('More options', { exact: true }).click();
   await taskDialog.getByLabel('Estimate (minutes)', { exact: true }).fill('60');
   await taskDialog.getByRole('button', { name: 'Create task' }).click();
   await expect(page.getByRole('status')).toContainText('DM-1 added to your plan');
 
   // Open it, change status and phase, and re-plan.
-  await page.goto('/app/tasks');
+  await page.goto('/dashboard/tasks');
   await page.getByRole('button', { name: 'Open Ship the landing page', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Task details' });
   await expect(drawer.getByRole('heading', { name: 'Ship the landing page' })).toBeVisible();
   await drawer.getByLabel(/^Status/).selectOption({ label: 'In Progress' });
   await expect(drawer.getByLabel(/^Status/)).toHaveValue(/.+/);
+  await drawer.getByText('Type, phase and priority', { exact: true }).click();
   await drawer.getByLabel(/^Phase/).selectOption({ label: 'Development' });
+  await drawer.getByText('History', { exact: true }).click();
   await expect(drawer.getByText('Phase changed to Development')).toBeVisible();
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   await drawer.getByLabel(/^Planned date/).fill(tomorrow);
@@ -87,7 +90,7 @@ test('register, verify email, onboard and run the full daily workflow', async ({
     .click();
   await page.waitForTimeout(1200);
   await page.locator('.floating-timer').getByRole('button', { name: 'Stop timer' }).click();
-  await expect(page.getByRole('status')).toContainText('Focus session saved');
+  await expect(page.getByRole('status')).toContainText('Session saved');
   await expect(page.locator('.floating-timer')).toHaveCount(0);
 
   // Manual time, a Jira reference and a production deployment.
@@ -97,6 +100,7 @@ test('register, verify email, onboard and run the full daily workflow', async ({
   await drawer.getByRole('button', { name: 'Save time' }).click();
   await expect(drawer.getByText('Manual · Development')).toBeVisible();
   await expect(drawer.getByText(/0h 30m tracked/)).toBeVisible();
+  await drawer.getByText('Development references', { exact: true }).click();
   await drawer.getByRole('button', { name: 'Add reference' }).click();
   await drawer.getByLabel(/^Identifier/).fill('WEB-42');
   await drawer.getByRole('button', { name: 'Add', exact: true }).last().click();
@@ -107,22 +111,61 @@ test('register, verify email, onboard and run the full daily workflow', async ({
   await drawer.getByLabel(/^Version/).fill('v1.0.0');
   await drawer.getByRole('button', { name: 'Record', exact: true }).click();
   await expect(drawer.getByText('Deployed · production · v1.0.0').first()).toBeVisible();
-  await drawer.getByLabel(/^Status/).selectOption({ label: 'Completed' });
-  await expect(drawer.getByText(/Ship the landing page → Completed/).first()).toBeVisible();
   await drawer.getByRole('button', { name: 'Close dialog' }).click();
 
+  // A failed save restores the previous status; a slow save checks immediately.
+  const completion = page.getByRole('checkbox', {
+    name: 'Complete Ship the landing page',
+    exact: true,
+  });
+  await page.route(
+    '**/api/v1/tasks/*/status',
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: { code: 'TEMPORARY', message: 'Please retry' } },
+      }),
+    { times: 1 },
+  );
+  await completion.click();
+  await expect(page.getByRole('status').filter({ hasText: /Change not saved/ })).toBeVisible();
+  await expect(completion).not.toBeChecked();
+  await expect(completion).toBeEnabled();
+  let release!: () => void;
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**/api/v1/tasks/*/status',
+    async (route) => {
+      await delayed;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await completion.click();
+  const saving = page.getByRole('checkbox', { name: 'Reopen Ship the landing page', exact: true });
+  try {
+    await expect(saving).toBeChecked({ timeout: 500 });
+    await expect(saving).toBeDisabled();
+    await expect(saving).toHaveAttribute('aria-busy', 'true');
+  } finally {
+    release();
+  }
+  await expect(page.getByRole('status').filter({ hasText: 'Task completed' })).toBeVisible();
+
   // Activity timeline and analytics reflect the real records.
-  await page.goto('/app/activity');
+  await page.goto('/dashboard/activity');
   await expect(page.getByText('Deployed · production · v1.0.0').first()).toBeVisible();
   await expect(page.getByText(/Focus session saved/).first()).toBeVisible();
   await expect(page.getByText(/Manual time added · 30m/).first()).toBeVisible();
-  await page.goto('/app/analytics');
+  await page.goto('/dashboard/analytics');
   await page.getByLabel(/^Report date range/).selectOption('month');
   await expect(page.locator('.stat').filter({ hasText: 'tasks completed' })).toContainText('1');
   await expect(page.getByRole('table').last()).toContainText('production');
 
   // Export everything as JSON.
-  await page.goto('/app/settings');
+  await page.goto('/dashboard/settings');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Export JSON' }).click(),
@@ -155,12 +198,12 @@ test('a second account cannot see the first account’s data and can restore an 
   const listed = await page.request.get('/api/v1/tasks');
   expect((await listed.json()).data.total).toBe(0);
 
-  await page.goto('/app/settings');
+  await page.goto('/dashboard/settings');
   await page.getByLabel(/^Daymark export file/).setInputFiles(exportPath);
   await expect(page.getByText(/is valid\. It contains/)).toBeVisible();
   await page.getByRole('button', { name: 'Restore into my account' }).click();
   await expect(page.getByText(/Restored 1 tasks into/)).toBeVisible();
-  await page.goto('/app/tasks');
+  await page.goto('/dashboard/tasks');
   await page.getByLabel(/^Completion/).selectOption('all');
   await expect(
     page.getByRole('button', { name: 'Open Ship the landing page', exact: true }),
@@ -193,8 +236,8 @@ test('password reset works through the emailed link', async ({ page }) => {
 });
 
 test('signed-out visitors are redirected away from the app', async ({ page }) => {
-  await page.goto('/app/tasks');
-  await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Ftasks/);
+  await page.goto('/dashboard/tasks');
+  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard%2Ftasks/);
   const api = await page.request.get('/api/v1/tasks');
   expect(api.status()).toBe(401);
 });

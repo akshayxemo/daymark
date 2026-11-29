@@ -109,7 +109,13 @@ export function ErrorNote({ error }: { error: unknown }) {
 
 export function LoadingRows({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="skeleton-list" aria-busy="true" aria-live="polite">
+    <div
+      className="skeleton-list"
+      aria-busy="true"
+      role="status"
+      aria-label="Loading"
+      aria-live="polite"
+    >
       {Array.from({ length: rows }, (_, i) => (
         <div className="skeleton-row" key={i} />
       ))}

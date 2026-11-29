@@ -56,7 +56,7 @@ export function MyDayPage() {
   const leftovers = carry.data?.items ?? [];
   return (
     <div className="page-stack">
-      <div className="toolbar-row">
+      <div className="toolbar-row date-toolbar">
         <Button
           variant="outline"
           size="sm"
