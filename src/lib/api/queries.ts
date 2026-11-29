@@ -64,7 +64,10 @@ export function useTasks(query: Query, enabled = true) {
     queryKey: keys.tasks(query),
     queryFn: () => api.get('/tasks', query),
     enabled,
-    placeholderData: (previous) => previous,
+    placeholderData: (previous, previousQuery) =>
+      (previousQuery?.queryKey[1] as Query | undefined)?.workspaceId === query.workspaceId
+        ? previous
+        : undefined,
   });
 }
 
@@ -84,11 +87,14 @@ export function useProjects(query: Query = {}) {
 }
 
 export function useTimer() {
+  const client = useQueryClient();
   return useQuery<TimerState>({
     queryKey: keys.timer,
     queryFn: () => api.get('/time/timer'),
     staleTime: 10_000,
     refetchInterval: 60_000,
+    initialData: () => client.getQueryData<Bootstrap>(keys.bootstrap)?.timer,
+    initialDataUpdatedAt: () => client.getQueryState(keys.bootstrap)?.dataUpdatedAt,
   });
 }
 
@@ -96,7 +102,6 @@ export function useTimeRecords(query: Query) {
   return useQuery<TimeRecord[]>({
     queryKey: keys.timeRecords(query),
     queryFn: () => api.get('/time/entries', query),
-    placeholderData: (previous) => previous,
   });
 }
 
@@ -193,7 +198,7 @@ const affected = {
   review: [['review'], ['activity']],
   repositories: [['repositories'], ['task'], ['activity'], ['deliveries']],
   deliveries: [['deliveries'], ['task'], ['analytics'], ['activity']],
-  settings: [['bootstrap'], ['me'], ['analytics']],
+  settings: [['bootstrap'], ['me']],
   invitations: [['invitations']],
 };
 type Affected = keyof typeof affected;
@@ -212,12 +217,16 @@ export function useApiMutation<TInput, TOutput>(
   const scopes = Array.isArray(scope) ? scope : [scope];
   return useMutation<TOutput, Error, TInput>({
     mutationFn,
-    onSuccess: async (data, input) => {
+    onSuccess: (data, input) => {
       options.onSuccess?.(data, input);
       const prefixes = new Set(scopes.flatMap((name) => affected[name]).map((key) => key[0]));
-      await Promise.all(
+      // The mutation is saved when its response arrives. Reporting refreshes
+      // must not keep forms/buttons blocked for several extra network trips.
+      void Promise.all(
         [...prefixes].map((prefix) => client.invalidateQueries({ queryKey: [prefix] })),
-      );
+      ).catch(() => {
+        /* Queries retain their own error state and retry UI. */
+      });
     },
   });
 }

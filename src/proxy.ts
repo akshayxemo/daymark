@@ -13,21 +13,21 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = sessionCookies.some((name) => request.cookies.has(name));
 
-  if (pathname === '/app' || pathname.startsWith('/app/')) {
+  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
     if (!hasSession) {
       const login = new URL('/login', request.url);
-      login.searchParams.set('next', pathname);
+      login.searchParams.set('next', pathname + request.nextUrl.search);
       return NextResponse.redirect(login);
     }
     return NextResponse.next({ headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   if (hasSession && authPages.includes(pathname)) {
-    return NextResponse.redirect(new URL('/app', request.url));
+    return NextResponse.redirect(new URL('/dashboard/today', request.url));
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/app/:path*', '/login', '/register', '/forgot-password'],
+  matcher: ['/dashboard/:path*', '/login', '/register', '/forgot-password'],
 };

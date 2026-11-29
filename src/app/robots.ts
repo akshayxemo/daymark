@@ -9,6 +9,9 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         '/app',
         '/app/',
+        '/dashboard',
+        '/dashboard/today',
+        '/dashboard/',
         '/api/',
         '/login',
         '/register',

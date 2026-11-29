@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
  * first paint already knows the user's workspaces, configuration and timer.
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const session = await requireSession('/app');
+  const session = await requireSession('/dashboard/today');
   const data = await bootstrap(getDatabase(), session.user.id, getEnv());
   if (!data.settings.onboardingCompletedAt) redirect('/onboarding');
   const theme = (await cookies()).get('daymark.theme')?.value === 'light' ? 'light' : 'dark';

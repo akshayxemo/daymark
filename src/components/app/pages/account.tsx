@@ -64,7 +64,7 @@ function Profile({ name, email, verified }: { name: string; email: string; verif
     if (!parsed.success) return setError('Enter a valid email address.');
     const result = await authClient.changeEmail({
       newEmail: parsed.data,
-      callbackURL: '/app/settings/account',
+      callbackURL: '/dashboard/settings/account',
     });
     if (result.error) setError(result.error.message ?? 'Could not start the email change.');
     else

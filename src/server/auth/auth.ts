@@ -33,7 +33,10 @@ export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 function trustedOrigins(env: Env): string[] {
   const origins = new Set<string>([env.appUrl]);
   if (env.VERCEL_URL) origins.add(`https://${env.VERCEL_URL}`);
-  if (!env.isProduction) origins.add('http://localhost:3000');
+  if (!env.isProduction) {
+    origins.add('http://localhost:3000');
+    origins.add('http://127.0.0.1:3000');
+  }
   return [...origins];
 }
 
@@ -58,12 +61,41 @@ function invitationMessage(reason: string): string {
  * runtime, the seed script and the integration tests.
  */
 export function createAuth({ db, env, mailer }: CreateAuthOptions) {
+  // Run at user creation, including OAuth callbacks: provider sign-up must
+  // obey the same installation policy as email registration.
+  async function allowRegistration(email: string, code?: string | null) {
+    const policy = await getRegistrationPolicy(db, env);
+    if (policy.open) return;
+    if (policy.inviteOnly) {
+      const check = await checkInvitation(db, code, email);
+      if (check.ok) return;
+      throw new APIError('FORBIDDEN', {
+        code: 'INVITATION_REQUIRED',
+        message: invitationMessage(check.reason),
+      });
+    }
+    throw new APIError('FORBIDDEN', {
+      code: 'REGISTRATION_DISABLED',
+      message: 'Registration is closed on this Daymark installation.',
+    });
+  }
   return betterAuth({
     appName: 'Daymark',
     baseURL: env.appUrl,
     basePath: '/api/auth',
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: trustedOrigins(env),
+    socialProviders:
+      env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+        ? {
+            google: {
+              clientId: env.GOOGLE_CLIENT_ID,
+              clientSecret: env.GOOGLE_CLIENT_SECRET,
+              prompt: 'select_account',
+              requireEmailVerification: true,
+            },
+          }
+        : {},
     database: drizzleAdapter(db, {
       provider: 'pg',
       schema: { user, session, account, verification, rateLimit },
@@ -139,6 +171,10 @@ export function createAuth({ db, env, mailer }: CreateAuthOptions) {
     databaseHooks: {
       user: {
         create: {
+          before: async (pending, context) => {
+            await allowRegistration(pending.email, context?.headers?.get(invitationHeader));
+            return { data: pending };
+          },
           after: async (created, context) => {
             try {
               await ensureUserSettings(db, created.id, env.DEFAULT_TIMEZONE);
@@ -164,26 +200,10 @@ export function createAuth({ db, env, mailer }: CreateAuthOptions) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== '/sign-up/email') return;
-        const policy = await getRegistrationPolicy(db, env);
-        if (policy.open) return;
-        if (policy.inviteOnly) {
+        if (ctx.path === '/sign-up/email') {
           const body = (ctx.body ?? {}) as { email?: string };
-          const check = await checkInvitation(
-            db,
-            ctx.headers?.get(invitationHeader),
-            body.email ?? '',
-          );
-          if (check.ok) return;
-          throw new APIError('FORBIDDEN', {
-            code: 'INVITATION_REQUIRED',
-            message: invitationMessage(check.reason),
-          });
+          await allowRegistration(body.email ?? '', ctx.headers?.get(invitationHeader));
         }
-        throw new APIError('FORBIDDEN', {
-          code: 'REGISTRATION_DISABLED',
-          message: 'Registration is closed on this Daymark installation.',
-        });
       }),
     },
     plugins: [nextCookies()],

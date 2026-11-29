@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 type Params = { action: string };
 
 /** POST /time/timer/start | pause | resume | stop | cancel */
-export const POST = authenticated<Params>(async ({ db, userId, params, request }) => {
+export const POST = authenticated<Params>(async ({ db, userId, params, request, receivedAt }) => {
   switch (params.action) {
     case 'start':
       return ok(await startTimer(db, userId, await parseJsonBody(request, startTimerSchema)));
@@ -28,7 +28,7 @@ export const POST = authenticated<Params>(async ({ db, userId, params, request }
         request.headers.get('content-length') === '0'
           ? {}
           : await parseJsonBody(request, stopTimerSchema);
-      return ok(await stopTimer(db, userId, body));
+      return ok(await stopTimer(db, userId, body, receivedAt));
     }
     case 'cancel':
       return ok(await cancelTimer(db, userId));

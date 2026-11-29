@@ -15,6 +15,7 @@ import {
   type RegisterInput,
 } from '@/lib/validation/auth';
 import type { z } from 'zod';
+import { GoogleSignIn } from './google-sign-in';
 
 function FieldError({ message }: { message?: string }) {
   return message ? <span className="field-error">{message}</span> : null;
@@ -22,19 +23,21 @@ function FieldError({ message }: { message?: string }) {
 
 /** Only allow same-origin relative paths as post-login destinations. */
 function safeNext(value: string | null): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/app';
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/dashboard/today';
   return value;
 }
 
-export function LoginForm() {
+export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
   const params = useSearchParams();
   const next = safeNext(params.get('next'));
   const [error, setError] = useState<string | null>(
-    params.get('error')
-      ? 'That link is invalid or has expired. Please sign in or request a new one.'
-      : null,
+    params.get('oauth') === 'google' && params.has('error')
+      ? 'Google sign-in was cancelled or could not be completed. Try again, or use email. New accounts must be allowed on this installation.'
+      : params.get('error')
+        ? 'That link is invalid or has expired. Please sign in or request a new one.'
+        : null,
   );
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
@@ -74,7 +77,7 @@ export function LoginForm() {
     try {
       const result = await authClient.sendVerificationEmail({
         email: unverifiedEmail,
-        callbackURL: '/app',
+        callbackURL: '/dashboard/today',
       });
       if (result.error) {
         setError(
@@ -93,9 +96,10 @@ export function LoginForm() {
   };
 
   return (
-    <form className="task-form auth-form" onSubmit={submit} noValidate>
+    <form method="post" className="task-form auth-form" onSubmit={submit} noValidate>
       <h1>Welcome back</h1>
       <p>Sign in to pick up where you left off.</p>
+      {googleEnabled && <GoogleSignIn next={next} />}
       <label>
         Email
         <input type="email" autoComplete="email" autoFocus {...form.register('email')} />
@@ -152,11 +156,13 @@ export function RegisterForm({
   inviteOnly,
   isFirstUser,
   requireVerification,
+  googleEnabled = false,
 }: {
   open: boolean;
   inviteOnly: boolean;
   isFirstUser: boolean;
   requireVerification: boolean;
+  googleEnabled?: boolean;
 }) {
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
@@ -235,13 +241,20 @@ export function RegisterForm({
   });
 
   return (
-    <form className="task-form auth-form" onSubmit={submit} noValidate>
+    <form method="post" className="task-form auth-form" onSubmit={submit} noValidate>
       <h1>{isFirstUser ? 'Set up Daymark' : 'Create your account'}</h1>
       <p>
         {isFirstUser
           ? 'You are creating the first account on this installation. It becomes the owner account.'
           : 'Your workspaces, tasks and time stay private to you.'}
       </p>
+      {googleEnabled && open && <GoogleSignIn />}
+      {googleEnabled && inviteOnly && (
+        <p className="detail-hint">
+          Use your invitation to create an email account first. You can then sign in with Google
+          using the same verified email.
+        </p>
+      )}
       <label>
         Name
         <input autoComplete="name" autoFocus {...form.register('name')} />
@@ -315,7 +328,7 @@ export function ForgotPasswordForm() {
     );
   }
   return (
-    <form className="task-form auth-form" onSubmit={submit} noValidate>
+    <form method="post" className="task-form auth-form" onSubmit={submit} noValidate>
       <h1>Reset your password</h1>
       <p>Enter your email and we will send you a link to choose a new password.</p>
       <label>
@@ -369,7 +382,7 @@ export function ResetPasswordForm() {
     router.push('/login?reset=1');
   });
   return (
-    <form className="task-form auth-form" onSubmit={submit} noValidate>
+    <form method="post" className="task-form auth-form" onSubmit={submit} noValidate>
       <h1>Choose a new password</h1>
       <label>
         New password

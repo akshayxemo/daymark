@@ -16,7 +16,7 @@ export default async function OnboardingPage() {
     getUserSettings(db, session.user.id),
     listWorkspaces(db, session.user.id),
   ]);
-  if (settings.onboardingCompletedAt) redirect('/app');
+  if (settings.onboardingCompletedAt) redirect('/dashboard/today');
   return (
     <OnboardingForm
       name={session.user.name}

@@ -32,6 +32,8 @@ function TaskBody({ task }: { task: TaskDetail }) {
   const helpers = useStatusHelpers();
   const timer = useTimerActions();
   const projects = useProjects({ workspaceId: task.workspaceId, includeArchived: true });
+  const [developmentOpen, setDevelopmentOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [editingDescription, setEditingDescription] = useState(false);
@@ -188,47 +190,50 @@ function TaskBody({ task }: { task: TaskDetail }) {
             ))}
           </select>
         </label>
-        <label>
-          Phase
-          <select
-            value={task.phaseId ?? ''}
-            disabled={archived}
-            onChange={(event) => phase.mutate(event.target.value || null)}
-          >
-            <option value="">No phase</option>
-            {phases.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Type
-          <select
-            value={task.taskTypeId}
-            disabled={archived}
-            onChange={(event) => update.mutate({ taskTypeId: event.target.value })}
-          >
-            {types.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Priority
-          <select
-            value={task.priority}
-            disabled={archived}
-            onChange={(event) => update.mutate({ priority: event.target.value })}
-          >
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-        </label>
+        <details className="advanced-options">
+          <summary>Type, phase and priority</summary>
+          <label>
+            Phase
+            <select
+              value={task.phaseId ?? ''}
+              disabled={archived}
+              onChange={(event) => phase.mutate(event.target.value || null)}
+            >
+              <option value="">No phase</option>
+              {phases.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Type
+            <select
+              value={task.taskTypeId}
+              disabled={archived}
+              onChange={(event) => update.mutate({ taskTypeId: event.target.value })}
+            >
+              {types.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Priority
+            <select
+              value={task.priority}
+              disabled={archived}
+              onChange={(event) => update.mutate({ priority: event.target.value })}
+            >
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </label>
+        </details>
         <label>
           Planned date
           <input
@@ -356,58 +361,71 @@ function TaskBody({ task }: { task: TaskDetail }) {
       )}
       <ErrorNote error={firstError} />
 
-      <h3>Subtasks</h3>
-      {task.subtasks.length === 0 && (
-        <p className="detail-hint">Break the work down into smaller steps.</p>
-      )}
-      {task.subtasks.map((subtask) => {
-        const done = subtask.status.countsAsCompleted;
-        const target = done
-          ? helpers.reopenStatus(task.workspaceId)
-          : helpers.completedStatus(task.workspaceId);
-        return (
-          <div className="subtask-row" key={subtask.id}>
-            <button
-              className={`task-check ${done ? 'checked' : ''}`}
-              aria-label={`${done ? 'Reopen' : 'Complete'} ${subtask.title}`}
-              disabled={!target}
-              onClick={() =>
-                target && subtaskStatus.mutate({ id: subtask.id, statusId: target.id })
-              }
-            >
-              {done && '✓'}
-            </button>
-            <button className="text-link" onClick={() => app.openTask(subtask.id)}>
-              {subtask.title}
-            </button>
-            <small>{subtask.status.name}</small>
-          </div>
-        );
-      })}
-      {!archived && (
-        <form
-          className="inline-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (newSubtask.trim()) addSubtask.mutate(newSubtask.trim());
-          }}
-        >
-          <input
-            value={newSubtask}
-            maxLength={200}
-            placeholder="Add a subtask"
-            aria-label="New subtask"
-            onChange={(event) => setNewSubtask(event.target.value)}
-          />
-          <Button type="submit" size="sm" variant="outline" disabled={addSubtask.isPending}>
-            Add
-          </Button>
-        </form>
-      )}
-
+      <details className="advanced-options">
+        <summary>Subtasks</summary>
+        {task.subtasks.length === 0 && (
+          <p className="detail-hint">Break the work down into smaller steps.</p>
+        )}
+        {task.subtasks.map((subtask) => {
+          const done = subtask.status.countsAsCompleted;
+          const target = done
+            ? helpers.reopenStatus(task.workspaceId)
+            : helpers.completedStatus(task.workspaceId);
+          return (
+            <div className="subtask-row" key={subtask.id}>
+              <button
+                className={`task-check ${done ? 'checked' : ''}`}
+                aria-label={`${done ? 'Reopen' : 'Complete'} ${subtask.title}`}
+                disabled={!target}
+                onClick={() =>
+                  target && subtaskStatus.mutate({ id: subtask.id, statusId: target.id })
+                }
+              >
+                {done && '✓'}
+              </button>
+              <button className="text-link" onClick={() => app.openTask(subtask.id)}>
+                {subtask.title}
+              </button>
+              <small>{subtask.status.name}</small>
+            </div>
+          );
+        })}
+        {!archived && (
+          <form
+            className="inline-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (newSubtask.trim()) addSubtask.mutate(newSubtask.trim());
+            }}
+          >
+            <input
+              value={newSubtask}
+              maxLength={200}
+              placeholder="Add a subtask"
+              aria-label="New subtask"
+              onChange={(event) => setNewSubtask(event.target.value)}
+            />
+            <Button type="submit" size="sm" variant="outline" disabled={addSubtask.isPending}>
+              Add
+            </Button>
+          </form>
+        )}
+      </details>
       <TaskDrawerTime task={task} />
-      <TaskDrawerDevelopment task={task} />
-      <TaskDrawerHistory task={task} />
+      <details
+        className="advanced-options"
+        onToggle={(event) => setDevelopmentOpen(event.currentTarget.open)}
+      >
+        <summary>Development references</summary>
+        {developmentOpen && <TaskDrawerDevelopment task={task} />}
+      </details>
+      <details
+        className="advanced-options"
+        onToggle={(event) => setHistoryOpen(event.currentTarget.open)}
+      >
+        <summary>History</summary>
+        {historyOpen && <TaskDrawerHistory task={task} />}
+      </details>
 
       <div className="form-actions detail-footer">
         <span className="muted">

@@ -67,4 +67,22 @@ describe('environment validation', () => {
       /at least 32/,
     );
   });
+  it('keeps Google optional and leaves partial configuration disabled', () => {
+    expect(
+      getEnv({ ...base, GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '' }).GOOGLE_CLIENT_ID,
+    ).toBeUndefined();
+    for (const partial of [
+      { GOOGLE_CLIENT_ID: 'test-client' },
+      { GOOGLE_CLIENT_SECRET: 'test-secret' },
+    ]) {
+      const env = getEnv({ ...base, ...partial });
+      expect(Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)).toBe(false);
+    }
+    const configured = getEnv({
+      ...base,
+      GOOGLE_CLIENT_ID: 'test-client',
+      GOOGLE_CLIENT_SECRET: 'test-secret',
+    });
+    expect(configured.GOOGLE_CLIENT_ID).toBe('test-client');
+  });
 });

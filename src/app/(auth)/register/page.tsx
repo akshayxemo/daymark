@@ -18,6 +18,7 @@ export default async function RegisterPage() {
         inviteOnly={policy.inviteOnly}
         isFirstUser={policy.isFirstUser}
         requireVerification={env.REQUIRE_EMAIL_VERIFICATION}
+        googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)}
       />
     </Suspense>
   );

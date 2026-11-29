@@ -17,9 +17,11 @@ import type {
   CreateTimeEntryInput,
   ListTimeQuery,
   StartTimerInput,
+  StopTimerInput,
   UpdateTimeEntryInput,
 } from '@/lib/validation/time';
 import { recordActivity, recordAudit } from '../activity/record';
+import { stopCutoff } from './cutoff';
 import { changeTaskStatus, getTaskRow } from '../tasks/service';
 import {
   completeSession,
@@ -59,9 +61,8 @@ export type TimerState = {
 };
 
 export async function getTimerState(db: DbExecutor, userId: string): Promise<TimerState> {
-  const now = new Date();
   const session = await getActiveSession(db, userId);
-  if (!session) return { active: null, serverTime: now.toISOString() };
+  if (!session) return { active: null, serverTime: new Date().toISOString() };
   const intervals = await getIntervals(db, session.id);
   const [task] = await db
     .select({
@@ -83,6 +84,7 @@ export async function getTimerState(db: DbExecutor, userId: string): Promise<Tim
         .limit(1)
     : [null];
   const open = intervals.find((row) => row.endedAt === null);
+  const now = new Date();
   return {
     active: {
       sessionId: session.id,
@@ -124,8 +126,9 @@ async function stopWithEvent(
   session: SessionRow,
   reason: string,
   description?: string,
+  endedAt?: Date,
 ) {
-  const completed = await completeSession(tx, session);
+  const completed = await completeSession(tx, session, endedAt);
   if (description !== undefined) {
     await tx.update(workSessions).set({ description }).where(eq(workSessions.id, completed.id));
   }
@@ -301,13 +304,35 @@ export async function resumeTimer(db: DbExecutor, userId: string): Promise<Timer
 export async function stopTimer(
   db: DbExecutor,
   userId: string,
-  input: { description?: string } = {},
+  input: StopTimerInput = {},
+  receivedAt = new Date(),
 ) {
+  const cutoff = stopCutoff(receivedAt, input.requestedAt);
   const completed = await withTransaction(db, async (tx) => {
     await lockUserTimer(tx, userId);
+    if (input.sessionId) {
+      const [previous] = await tx
+        .select()
+        .from(workSessions)
+        .where(and(eq(workSessions.id, input.sessionId), eq(workSessions.userId, userId)))
+        .limit(1);
+      if (!previous) throw new NotFoundError('Session not found.');
+      // Retrying a saved stop must not stop a different, newly started timer.
+      if (previous.status === 'completed' || previous.status === 'cancelled') return previous;
+    }
     const active = await getActiveSession(tx, userId);
     if (!active) throw new NotFoundError('No timer is running.');
-    return stopWithEvent(tx, userId, active, '', input.description);
+    if (input.sessionId && active.id !== input.sessionId)
+      throw new ConflictError('The active timer changed. Refresh before stopping it.');
+    const intervals = await getIntervals(tx, active.id);
+    const last = intervals.at(-1);
+    const latest = last?.endedAt ?? last?.startedAt ?? active.startedAt;
+    if (receivedAt < latest)
+      throw new ConflictError(
+        'This stop request predates the current interval. Refresh and try again.',
+      );
+    const endedAt = cutoff < latest ? latest : cutoff;
+    return stopWithEvent(tx, userId, active, '', input.description, endedAt);
   });
   return { session: completed, state: await getTimerState(db, userId) };
 }

@@ -6,6 +6,7 @@ import { getUserSettings } from '@/server/modules/users/service';
 import { errorResponse } from './respond';
 
 export type ApiContext<P = Record<string, string>> = {
+  receivedAt: Date;
   request: NextRequest;
   params: P;
   db: DatabaseClient;
@@ -26,12 +27,14 @@ export function authenticated<P = Record<string, string>>(
   handler: (ctx: ApiContext<P>) => Promise<Response>,
 ) {
   return async (request: NextRequest, context: RouteParams<P>): Promise<Response> => {
+    const receivedAt = new Date();
     try {
       const session = await requireSessionFromRequest(request);
       const db = getDatabase();
       const params = await context.params;
       let cachedSettings: Awaited<ReturnType<typeof getUserSettings>> | undefined;
-      return await handler({
+      const response = await handler({
+        receivedAt,
         request,
         params,
         db,
@@ -39,6 +42,8 @@ export function authenticated<P = Record<string, string>>(
         userId: session.user.id,
         settings: async () => (cachedSettings ??= await getUserSettings(db, session.user.id)),
       });
+      response.headers.set('Server-Timing', `app;dur=${Date.now() - receivedAt.getTime()}`);
+      return response;
     } catch (error) {
       return errorResponse(error);
     }

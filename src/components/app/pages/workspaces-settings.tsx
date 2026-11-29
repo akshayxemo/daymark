@@ -28,7 +28,7 @@ export function WorkspacesSettingsPage() {
   );
   const workspace = app.workspaces.find((w) => w.id === selected);
   return (
-    <div className="page-stack">
+    <div className="page-stack workspace-settings-page">
       <SettingsNav />
       <section className="card">
         <SectionHead

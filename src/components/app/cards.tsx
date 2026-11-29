@@ -7,13 +7,8 @@ import {
   ChevronRight,
   GitBranch,
   Globe2,
-  Leaf,
-  Pause,
-  Play,
   Plus,
   ShieldCheck,
-  Square,
-  Timer as TimerIcon,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
@@ -31,11 +26,10 @@ import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api/client';
 import { useApiMutation, useGoals } from '@/lib/api/queries';
 import type { ActivityView, TaskSummary, WorkspaceView } from '@/lib/api/types';
-import { formatDuration, hoursLabel, weekdayShort, startOfWeek } from '@/lib/dates';
-import { useApp, useStatusHelpers } from './context';
+import { hoursLabel, weekdayShort, startOfWeek } from '@/lib/dates';
+import { useApp } from './context';
 import { EmptyState, PriorityPill, SectionHead, WorkspaceTag } from './shared';
-import { useTimerActions } from './timer-actions';
-import { useTimerClock } from './timer-clock';
+import { TaskCompletionCheckbox, useTaskCompletion } from './task-completion';
 
 export const colorValue: Record<string, string> = {
   accent: '#bedf91',
@@ -102,87 +96,7 @@ export function Metric({
 
 /* ------------------------------------------------------------------ */
 
-export function FocusCard({ suggestion }: { suggestion?: TaskSummary }) {
-  const app = useApp();
-  const timer = useTimerActions();
-  const seconds = useTimerClock(timer.state);
-  const active = timer.state?.active;
-  const title = active?.task.title ?? suggestion?.title;
-  const meta = active
-    ? `${app.workspaceLabel(active.task.workspaceId)} / ${active.task.projectName ?? 'No project'}${active.phaseName ? ` · ${active.phaseName}` : ''}`
-    : suggestion
-      ? `${app.workspaceLabel(suggestion.workspaceId)} / ${suggestion.projectName ?? 'No project'}`
-      : 'Add a task to begin your focus session';
-  return (
-    <section className="card focus-card">
-      <div className="focus-top">
-        <span>
-          <span className={`live-dot ${active?.status === 'running' ? 'live' : ''}`} />
-          {active
-            ? active.status === 'running'
-              ? 'FOCUS SESSION'
-              : 'SESSION PAUSED'
-            : 'A LITTLE SPACE TO FOCUS'}
-        </span>
-        <TimerIcon size={17} />
-      </div>
-      <div className="focus-time" aria-live="off">
-        {formatDuration(seconds)}
-      </div>
-      <p className="focus-title">
-        {title ? (
-          <button
-            className="text-link"
-            onClick={() => app.openTask((active?.task.id ?? suggestion?.id)!)}
-          >
-            {title}
-          </button>
-        ) : (
-          'Your next great thing'
-        )}
-      </p>
-      <p className="focus-meta">{meta}</p>
-      <div className="focus-controls">
-        {active ? (
-          <>
-            <Button className="focus-button" onClick={timer.toggle} disabled={timer.busy}>
-              {active.status === 'running' ? (
-                <Pause size={15} fill="currentColor" />
-              ) : (
-                <Play size={15} fill="currentColor" />
-              )}
-              {active.status === 'running' ? 'Pause session' : 'Resume session'}
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => timer.stop()}
-              disabled={timer.busy}
-              aria-label="Stop and save session"
-            >
-              <Square size={13} fill="currentColor" />
-            </Button>
-          </>
-        ) : (
-          <Button
-            className="focus-button"
-            disabled={!suggestion || timer.busy}
-            onClick={() => suggestion && timer.start(suggestion.id)}
-          >
-            <Play size={15} fill="currentColor" />
-            Start focus session
-          </Button>
-        )}
-      </div>
-      <div className="focus-foot">
-        <Leaf size={13} />
-        <span>
-          One thing at a time. Time is measured on the server, so it survives refreshes and devices.
-        </span>
-      </div>
-    </section>
-  );
-}
+export { FocusCard } from './focus-card';
 
 /* ------------------------------------------------------------------ */
 
@@ -283,31 +197,16 @@ export function TimeChart({
 
 export function TaskRow({ task }: { task: TaskSummary }) {
   const app = useApp();
-  const helpers = useStatusHelpers();
-  const done = task.status.countsAsCompleted;
-  const target = done
-    ? helpers.reopenStatus(task.workspaceId)
-    : helpers.completedStatus(task.workspaceId);
-  const toggle = useApiMutation(
-    (statusId: string) => api.post(`/tasks/${task.id}/status`, { statusId }),
-    'tasks',
-    { onSuccess: () => app.toast(done ? 'Task reopened' : 'Nicely done. Task completed.') },
-  );
+  const completion = useTaskCompletion(task);
+  const done = completion.done;
   return (
     <div className={`task-row ${done ? 'task-done' : ''}`}>
       <div className="task-title-cell">
-        <button
-          className={`task-check ${done ? 'checked' : ''} ${task.status.isActive ? 'in-progress' : ''}`}
-          aria-label={`${done ? 'Reopen' : 'Complete'} ${task.title}`}
-          disabled={!target || toggle.isPending || Boolean(task.archivedAt)}
-          onClick={() => target && toggle.mutate(target.id)}
-        >
-          {done ? <Check size={12} /> : task.status.isActive ? <span /> : null}
-        </button>
+        <TaskCompletionCheckbox task={task} completion={completion} />
         <button className="task-title" onClick={() => app.openTask(task.id)}>
           <span>{task.title}</span>
           <small>
-            {task.reference} · {task.status.name}
+            {task.reference} · {completion.busy ? 'Saving…' : task.status.name}
             {task.projectName ? ` · ${task.projectName}` : ''}
             {task.subtaskCount
               ? ` · ${task.completedSubtaskCount}/${task.subtaskCount} subtasks`
@@ -385,7 +284,7 @@ export function TodayTasksCard({
         title={title}
         subtitle={`${open.length} thing${open.length === 1 ? '' : 's'} to move forward. Make room for what matters.`}
         action={
-          <Link className="text-link" href="/app/tasks">
+          <Link className="text-link" href="/dashboard/tasks">
             View all tasks
             <ArrowUpRight size={14} />
           </Link>
@@ -541,7 +440,7 @@ export function ActivityCard({ events }: { events: ActivityView[] }) {
         title="The little things add up"
         subtitle="Your recent activity"
         action={
-          <Link className="text-link" href="/app/activity">
+          <Link className="text-link" href="/dashboard/activity">
             View timeline
             <ArrowUpRight size={14} />
           </Link>
@@ -588,55 +487,59 @@ export function GoalsCard({ weekOf }: { weekOf?: string }) {
           </span>
         }
       />
-      <div className="goal-progress">
-        <span style={{ width: `${list.length ? (done / list.length) * 100 : 0}%` }} />
-      </div>
-      {list.map((goal) => (
-        <div key={goal.id} className="subtask-row">
-          <button
-            className={`goal-row ${goal.status === 'completed' ? 'goal-done' : ''}`}
-            onClick={() =>
-              update.mutate({
-                id: goal.id,
-                status: goal.status === 'completed' ? 'in_progress' : 'completed',
-              })
-            }
-            aria-pressed={goal.status === 'completed'}
-          >
-            <span className="task-check">{goal.status === 'completed' && <Check size={11} />}</span>
-            {goal.title}
-          </button>
-          {goal.workspaceName && <small>{goal.workspaceName}</small>}
-          <button
-            className="row-open"
-            aria-label={`Remove goal ${goal.title}`}
-            onClick={() => remove.mutate(goal.id)}
-          >
-            ×
-          </button>
+      <div className="goals-body">
+        <div className="goal-progress">
+          <span style={{ width: `${list.length ? (done / list.length) * 100 : 0}%` }} />
         </div>
-      ))}
-      {!list.length && !goals.isLoading && (
-        <p className="detail-hint">Set a few intentions for the week.</p>
-      )}
-      <form
-        className="inline-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (title.trim()) create.mutate(title.trim());
-        }}
-      >
-        <input
-          value={title}
-          maxLength={200}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Add a weekly goal"
-          aria-label="New weekly goal"
-        />
-        <Button type="submit" size="sm" variant="outline" disabled={create.isPending}>
-          Add
-        </Button>
-      </form>
+        {list.map((goal) => (
+          <div key={goal.id} className="subtask-row">
+            <button
+              className={`goal-row ${goal.status === 'completed' ? 'goal-done' : ''}`}
+              onClick={() =>
+                update.mutate({
+                  id: goal.id,
+                  status: goal.status === 'completed' ? 'in_progress' : 'completed',
+                })
+              }
+              aria-pressed={goal.status === 'completed'}
+            >
+              <span className="task-check">
+                {goal.status === 'completed' && <Check size={11} />}
+              </span>
+              {goal.title}
+            </button>
+            {goal.workspaceName && <small>{goal.workspaceName}</small>}
+            <button
+              className="row-open"
+              aria-label={`Remove goal ${goal.title}`}
+              onClick={() => remove.mutate(goal.id)}
+            >
+              ×
+            </button>
+          </div>
+        ))}
+        {!list.length && !goals.isLoading && (
+          <p className="detail-hint">Set a few intentions for the week.</p>
+        )}
+        <form
+          className="inline-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (title.trim()) create.mutate(title.trim());
+          }}
+        >
+          <input
+            value={title}
+            maxLength={200}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Add a weekly goal"
+            aria-label="New weekly goal"
+          />
+          <Button type="submit" size="sm" variant="outline" disabled={create.isPending}>
+            Add
+          </Button>
+        </form>
+      </div>
     </section>
   );
 }

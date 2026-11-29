@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useProjects, useTasks } from '@/lib/api/queries';
 import { useApp, useStatusHelpers } from '../context';
-import { TaskTable } from '../cards';
-import { ErrorNote, SectionHead } from '../shared';
+import { PersonalTaskList } from '../task-list';
+import { ErrorNote, LoadingRows, SectionHead } from '../shared';
 
 const PAGE = 50;
 
@@ -17,7 +18,13 @@ export function TasksPage() {
   const [state, setState] = useState('open');
   const [category, setCategory] = useState('');
   const [priority, setPriority] = useState('');
-  const [projectId, setProjectId] = useState('');
+  const params = useSearchParams();
+  const [projectFilter, setProjectFilter] = useState({
+    workspaceId: app.workspaceId,
+    value: params.get('project') ?? '',
+  });
+  const projectId = projectFilter.workspaceId === app.workspaceId ? projectFilter.value : '';
+  const setProjectId = (value: string) => setProjectFilter({ workspaceId: app.workspaceId, value });
   const [tagId, setTagId] = useState('');
   const [sort, setSort] = useState('updated');
   const [page, setPage] = useState({ key: '', offset: 0 });
@@ -63,7 +70,13 @@ export function TasksPage() {
     <section className="card task-card">
       <SectionHead
         title="All your tasks"
-        subtitle={`${total} task${total === 1 ? '' : 's'} match these filters`}
+        subtitle={
+          tasks.isLoading
+            ? 'Loading your tasks…'
+            : tasks.error
+              ? 'Could not load tasks'
+              : `${total} task${total === 1 ? '' : 's'} match these filters`
+        }
         action={
           <Button size="sm" onClick={() => app.openCreate({ plannedDate: null })}>
             <Plus size={14} />
@@ -85,29 +98,53 @@ export function TasksPage() {
           <option value="all">All</option>
           <option value="archived">Including archived</option>
         </select>
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          aria-label="Status category"
-        >
-          <option value="">Any status</option>
-          <option value="not_started">Not started</option>
-          <option value="active">Active</option>
-          <option value="paused">On hold</option>
-          <option value="waiting">Blocked</option>
-          <option value="done">Done</option>
-          <option value="closed">Closed</option>
-        </select>
-        <select
-          value={priority}
-          onChange={(e) => setPriority(e.target.value)}
-          aria-label="Priority"
-        >
-          <option value="">Any priority</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
+        <details className="advanced-options task-filters">
+          <summary>More filters{category || priority || tagId ? ' · active' : ''}</summary>
+          <div className="toolbar-row">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label="Status category"
+            >
+              <option value="">Any status</option>
+              <option value="not_started">Not started</option>
+              <option value="active">Active</option>
+              <option value="paused">On hold</option>
+              <option value="waiting">Blocked</option>
+              <option value="done">Done</option>
+              <option value="closed">Closed</option>
+            </select>
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              aria-label="Priority"
+            >
+              <option value="">Any priority</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            {tags.length > 0 && (
+              <select value={tagId} onChange={(e) => setTagId(e.target.value)} aria-label="Tag">
+                <option value="">Any tag</option>
+                {tags.map((tag) => (
+                  <option key={tag.id} value={tag.id}>
+                    #{tag.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
+              <option value="updated">Recently updated</option>
+              <option value="created">Newest</option>
+              <option value="planned">Planned date</option>
+              <option value="due">Due date</option>
+              <option value="priority">Priority</option>
+              <option value="title">Title</option>
+              <option value="number">Task number</option>
+            </select>
+          </div>
+        </details>
         <select
           value={projectId}
           onChange={(e) => setProjectId(e.target.value)}
@@ -120,31 +157,20 @@ export function TasksPage() {
             </option>
           ))}
         </select>
-        {tags.length > 0 && (
-          <select value={tagId} onChange={(e) => setTagId(e.target.value)} aria-label="Tag">
-            <option value="">Any tag</option>
-            {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>
-                #{tag.name}
-              </option>
-            ))}
-          </select>
-        )}
-        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
-          <option value="updated">Recently updated</option>
-          <option value="created">Newest</option>
-          <option value="planned">Planned date</option>
-          <option value="due">Due date</option>
-          <option value="priority">Priority</option>
-          <option value="title">Title</option>
-          <option value="number">Task number</option>
-        </select>
       </div>
+      {tasks.isFetching && !tasks.isLoading && (
+        <p role="status" className="muted">
+          Updating tasks…
+        </p>
+      )}
       <ErrorNote error={tasks.error} />
-      <TaskTable
-        tasks={items}
-        empty={debounced ? 'No tasks match your search.' : 'A clear space for your next step.'}
-      />
+      {tasks.isLoading && <LoadingRows rows={3} />}
+      {!tasks.isLoading && !tasks.error && (
+        <PersonalTaskList
+          tasks={items}
+          empty={debounced ? 'No tasks match your search.' : 'A clear space for your next step.'}
+        />
+      )}
       {total > PAGE && (
         <div className="pager">
           <Button

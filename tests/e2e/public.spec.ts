@@ -57,7 +57,7 @@ test.describe('public account actions', () => {
           await expect(header.getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
           await expect(header.getByRole('link', { name: 'Get started' })).toBeVisible();
           await expect(footer.getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
-          await expect(page.locator('a[href="/app"]')).toHaveCount(0);
+          await expect(page.locator('a[href="/dashboard/today"]')).toHaveCount(0);
         }
       }
     });
@@ -104,10 +104,11 @@ test('private pages are not indexable and robots/sitemap exclude them', async ({
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   const robots = await (await page.request.get('/robots.txt')).text();
   expect(robots).toContain('Disallow: /app');
+  expect(robots).toContain('Disallow: /dashboard');
   expect(robots).toContain('Disallow: /api/');
   const sitemap = await (await page.request.get('/sitemap.xml')).text();
   expect(sitemap).toContain('/features');
-  expect(sitemap).not.toContain('/app');
+  expect(sitemap).not.toContain('/dashboard/today');
   expect(sitemap).not.toContain('/login');
 });
 

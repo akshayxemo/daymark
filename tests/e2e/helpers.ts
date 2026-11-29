@@ -20,10 +20,8 @@ export async function registerAndOnboard(page: Page, name: string, email: string
   ).toBeVisible();
   await page.getByLabel('Timezone').fill('UTC');
   await page.getByRole('button', { name: /Create 2 workspaces/ }).click();
-  await expect(page).toHaveURL(/\/app$/);
-  await expect(
-    page.getByRole('heading', { name: 'A little clarity. A lot of possibility.' }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/today$/);
+  await expect(page.getByRole('heading', { name: 'What are you working on?' })).toBeVisible();
 }
 
 export async function signIn(page: Page, email: string, password = PASSWORD) {
@@ -31,11 +29,11 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/app/);
+  await expect(page).toHaveURL(/\/dashboard/);
 }
 
 export async function signOut(page: Page) {
-  await page.goto('/app/settings/account');
+  await page.goto('/dashboard/settings/account');
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
 }

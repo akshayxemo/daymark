@@ -68,7 +68,7 @@ export function OnboardingForm({
               description: p.description,
             }));
       await api.post('/me/onboarding', { workspaces: payload, timezone: zone });
-      router.replace('/app');
+      router.replace('/dashboard/today');
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Setup could not be saved. Please try again.',

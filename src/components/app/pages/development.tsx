@@ -34,7 +34,7 @@ export function DevelopmentPage() {
     'repositories',
   );
   return (
-    <div className="page-stack">
+    <div className="page-stack development-page">
       <section className="card development">
         <SectionHead
           title="The work behind the work"
@@ -108,26 +108,38 @@ export function DevelopmentPage() {
             subtitle="Merges, deployments and production verification, recorded separately."
             action={<ShieldCheck size={16} className="muted" />}
           />
-          <div className="toolbar-row">
-            <select
-              value={environment}
-              onChange={(e) => setEnvironment(e.target.value)}
-              aria-label="Environment"
-            >
-              <option value="">All environments</option>
-              {['development', 'staging', 'uat', 'production', 'other'].map((env) => (
-                <option key={env} value={env}>
-                  {env}
-                </option>
-              ))}
-            </select>
-            <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Outcome">
-              <option value="">Any outcome</option>
-              <option value="successful">Successful</option>
-              <option value="pending">Pending</option>
-              <option value="failed">Failed</option>
-            </select>
+          <div className="toolbar-row delivery-filters">
+            <label className="filter-field">
+              Environment
+              <select
+                value={environment}
+                onChange={(e) => setEnvironment(e.target.value)}
+                aria-label="Environment"
+              >
+                <option value="">All environments</option>
+                {['development', 'staging', 'uat', 'production', 'other'].map((env) => (
+                  <option key={env} value={env}>
+                    {env}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="filter-field">
+              Outcome
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                aria-label="Outcome"
+              >
+                <option value="">Any outcome</option>
+                <option value="successful">Successful</option>
+                <option value="pending">Pending</option>
+                <option value="failed">Failed</option>
+              </select>
+            </label>
           </div>
+          {deliveries.isLoading && <LoadingRows />}
+          <ErrorNote error={deliveries.error} />
           {(deliveries.data ?? []).map((delivery) => (
             <div className="delivery-row" key={delivery.id}>
               <span className={`status-pill ${delivery.deliveryStatus}`}>
@@ -164,7 +176,7 @@ export function DevelopmentPage() {
               )}
             </div>
           ))}
-          {!deliveries.data?.length && (
+          {!deliveries.isLoading && !deliveries.error && !deliveries.data?.length && (
             <p className="empty">Record deliveries from a task’s detail panel.</p>
           )}
         </section>

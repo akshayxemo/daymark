@@ -89,6 +89,28 @@ describe('server-authoritative timer', () => {
     expect(active.filter((s) => s.status === 'running' || s.status === 'paused')).toHaveLength(1);
   });
 
+  it('excludes stop processing latency and retries without stopping a newer session', async () => {
+    const { owner, task } = await setup();
+    const started = await startTimer(testDb(), owner.id, { taskId: task.id });
+    const input = {
+      sessionId: started.active!.sessionId,
+      requestedAt: '2026-11-05T09:01:00.000Z',
+    };
+    const receivedAt = new Date('2026-11-05T09:01:02Z');
+    // Authentication / lock / database processing finishes eight seconds later.
+    vi.setSystemTime(new Date('2026-11-05T09:01:10Z'));
+    const stopped = await stopTimer(testDb(), owner.id, input, receivedAt);
+    expect(stopped.session.durationSeconds).toBe(60);
+    expect(stopped.session.endedAt?.toISOString()).toBe(input.requestedAt);
+    const newer = await startTimer(testDb(), owner.id, { taskId: task.id });
+    vi.setSystemTime(new Date('2026-11-05T09:02:00Z'));
+    const retried = await stopTimer(testDb(), owner.id, input);
+    expect(retried.session.id).toBe(stopped.session.id);
+    expect(retried.session.durationSeconds).toBe(60);
+    expect(retried.state.active?.sessionId).toBe(newer.active?.sessionId);
+    expect(retried.state.active?.status).toBe('running');
+  });
+
   it('stops the timer when the task enters a timer-stopping status', async () => {
     const { owner, task, config } = await setup();
     await startTimer(testDb(), owner.id, { taskId: task.id });
