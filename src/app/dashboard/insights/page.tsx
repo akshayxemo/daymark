@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { OverviewPage } from '@/components/app/pages/overview';
-export const metadata: Metadata = { title: 'Reports' };
+import { Insights } from '@/components/tracker/insights';
+export const metadata: Metadata = { title: 'Insights' };
 export default function Page() {
-  return <OverviewPage />;
+  return <Insights />;
 }

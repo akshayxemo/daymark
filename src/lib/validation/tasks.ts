@@ -82,6 +82,9 @@ export const taskSortSchema = z.enum([
 ]);
 
 export const listTasksQuerySchema = paginationSchema.extend({
+  bucket: z.enum(['today', 'earlier', 'later', 'finished']).optional(),
+  day: isoDateSchema.optional(),
+  timezone: z.string().optional(),
   workspaceId: uuidSchema.optional(),
   projectId: uuidSchema.optional(),
   parentTaskId: uuidSchema.optional(),

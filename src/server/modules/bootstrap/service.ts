@@ -11,12 +11,12 @@ import { getAllConfiguration, listWorkspaces } from '../workspaces/service';
  * Everything the dashboard shell needs on first paint, in one round trip:
  * workspaces with counts, configuration, account settings and timer state.
  */
-export async function bootstrap(db: DbExecutor, userId: string, env: Env) {
+export async function bootstrap(db: DbExecutor, userId: string, env: Env, minimal = false) {
   const [workspaces, configuration, settings, counts, timer, policy] = await Promise.all([
     listWorkspaces(db, userId, { includeArchived: true }),
-    getAllConfiguration(db, userId),
+    getAllConfiguration(db, userId, minimal),
     getUserSettings(db, userId),
-    openTaskCounts(db, userId),
+    minimal ? Promise.resolve([] as Awaited<ReturnType<typeof openTaskCounts>>) : openTaskCounts(db, userId),
     getTimerState(db, userId),
     getRegistrationPolicy(db, env),
   ]);

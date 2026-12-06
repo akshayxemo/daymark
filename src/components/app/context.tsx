@@ -1,4 +1,6 @@
 'use client';
+import { useQuery } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
 import {
   createContext,
   useCallback,
@@ -70,6 +72,13 @@ export function AppProvider({ initial, children }: { initial: Bootstrap; childre
   );
   const [period, setPeriodState] = useState<Period>(bootstrap.settings.dashboard.period ?? 'week');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const pathname = usePathname();
+  const detailsBootstrap = useQuery<Bootstrap>({
+    queryKey: ['bootstrap', 'full'],
+    queryFn: () => api.get('/bootstrap'),
+    enabled: !!selectedTaskId || pathname.startsWith('/dashboard/settings/workspaces'),
+    staleTime: 300_000,
+  });
   const [createDefaults, setCreateDefaults] = useState<CreateTaskDefaults | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -162,7 +171,7 @@ export function AppProvider({ initial, children }: { initial: Bootstrap; childre
     bootstrap,
     workspaces,
     activeWorkspaces,
-    configuration: bootstrap.configuration,
+    configuration: detailsBootstrap.data?.configuration ?? bootstrap.configuration,
     settings: bootstrap.settings,
     today: bootstrap.today,
     workspaceFilter: effectiveFilter,

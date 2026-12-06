@@ -47,7 +47,7 @@ import type {
   UpdateTaskInput,
 } from '@/lib/validation/tasks';
 import { recordActivity, recordAudit } from '../activity/record';
-import { stopActiveSessionForTask } from '../time/engine';
+import { lockUserTimer, stopActiveSessionForTask } from '../time/engine';
 import { nextTaskNumber } from '../users/service';
 import { getWorkspace, getWorkspaceConfiguration } from '../workspaces/service';
 
@@ -67,6 +67,7 @@ export type StatusRef = {
 };
 
 export type TaskSummary = {
+  recordedSeconds?: number;
   id: string;
   taskNumber: number;
   reference: string;
@@ -132,6 +133,7 @@ function summaryQuery(db: DbExecutor) {
       tags: tagsJson,
       subtaskCount,
       completedSubtaskCount,
+      recordedSeconds: sql<number>`(coalesce((select sum(duration_seconds) from work_sessions ws where ws.task_id=${q(tasks.id)} and ws.status='completed'),0) + coalesce((select sum(duration_seconds) from time_entries te where te.task_id=${q(tasks.id)} and te.deleted_at is null),0))::int`,
     })
     .from(tasks)
     .innerJoin(taskStatuses, eq(tasks.statusId, taskStatuses.id))
@@ -146,6 +148,7 @@ function toSummary(row: SummaryRow): TaskSummary {
   const task = row.task;
   return {
     id: task.id,
+    recordedSeconds: row.recordedSeconds,
     taskNumber: task.taskNumber,
     reference: taskReference(task.taskNumber),
     title: task.title,
@@ -321,6 +324,16 @@ export async function listTasks(
   query: ListTasksQuery,
 ): Promise<{ items: TaskSummary[]; total: number }> {
   const conditions: SQL[] = [eq(tasks.userId, userId)];
+  if (query.bucket && query.day) {
+    if (query.bucket === 'finished') {
+      conditions.push(eq(taskStatuses.countsAsCompleted, true), sql`(${tasks.completedAt} at time zone ${query.timezone ?? 'UTC'})::date = ${query.day}::date`);
+    } else {
+      conditions.push(eq(taskStatuses.countsAsCompleted, false));
+      if (query.bucket === 'today') conditions.push(eq(tasks.plannedDate, query.day));
+      if (query.bucket === 'earlier') conditions.push(sql`${tasks.plannedDate} < ${query.day}::date`);
+      if (query.bucket === 'later') conditions.push(sql`(${tasks.plannedDate} is null or ${tasks.plannedDate} > ${query.day}::date)`);
+    }
+  }
   if (query.workspaceId) conditions.push(eq(tasks.workspaceId, query.workspaceId));
   if (query.projectId) conditions.push(eq(tasks.projectId, query.projectId));
   if (query.parentTaskId) conditions.push(eq(tasks.parentTaskId, query.parentTaskId));
@@ -651,6 +664,7 @@ export async function changeTaskStatus(
   input: ChangeStatusInput,
 ): Promise<TaskSummary> {
   return withTransaction(db, async (tx) => {
+    await lockUserTimer(tx, userId);
     const task = await lockTask(tx, userId, taskId);
     if (task.archivedAt) throw new ConflictError('Restore the task before changing its status.');
     const status = await statusById(tx, task.workspaceId, input.statusId);

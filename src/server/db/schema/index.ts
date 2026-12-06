@@ -5,3 +5,4 @@ export * from './time';
 export * from './development';
 export * from './journal';
 export * from './activity';
+export * from './completions';

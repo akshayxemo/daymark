@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A simpler Today / History / Insights workflow with mobile navigation, title-only capture, Later, optional projects, and one daily note.
+- Atomic task completion with actual-time capture, safe retries, completion estimate snapshots, and an additive migration. Missing time remains explicit and excluded from estimate comparisons.
+- Immediate saving feedback, timer click cutoffs, time corrections, and contextual detail loading while preserving existing records and exports.
+
 - Row-level security enabled on every table with no policies, and Supabase `anon`/`authenticated` grants revoked, so hosted Data APIs cannot expose Daymark data (`0001_lock_down_data_api.sql`).
 - Mailpit SMTP catcher in Docker Compose (`--profile mail`) and Playwright end-to-end tests that register, verify email and reset passwords through it.
 - PostgreSQL persistence with Drizzle ORM: a versioned schema with SQL migrations in `drizzle/`, applied by `pnpm db:migrate`, plus `db:status`, `db:seed` and `db:reset` scripts.

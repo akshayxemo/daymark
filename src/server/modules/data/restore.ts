@@ -84,6 +84,9 @@ function toInsertRow(
     }
     if (!(name in row)) continue;
     let value = row[name];
+    // Imported receipts retain their decision/snapshot, but must not collide
+    // with live retry identifiers or a previous import of the same archive.
+    if (spec.key === 'taskCompletions' && name === 'requestId') value = randomUUID();
     if (name === spec.id || spec.refs.includes(name)) {
       value = value === null || value === undefined ? null : map.get(String(value));
     }

@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AppProvider } from '@/components/app/context';
-import { AppShell } from '@/components/app/shell';
+import { TrackerShell } from '@/components/tracker/shell';
 import { QueryProvider } from '@/components/providers/query-provider';
 import '@/styles/app.css';
 import { getEnv } from '@/server/config/env';
@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await requireSession('/dashboard/today');
-  const data = await bootstrap(getDatabase(), session.user.id, getEnv());
+  const data = await bootstrap(getDatabase(), session.user.id, getEnv(), true);
   if (!data.settings.onboardingCompletedAt) redirect('/onboarding');
   const theme = (await cookies()).get('daymark.theme')?.value === 'light' ? 'light' : 'dark';
   return (
@@ -36,9 +36,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       />
       <QueryProvider>
         <AppProvider initial={data}>
-          <AppShell user={{ name: session.user.name, email: session.user.email }}>
+          <TrackerShell user={{ name: session.user.name, email: session.user.email }}>
             {children}
-          </AppShell>
+          </TrackerShell>
         </AppProvider>
       </QueryProvider>
     </>

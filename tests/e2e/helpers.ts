@@ -14,14 +14,8 @@ export async function registerAndOnboard(page: Page, name: string, email: string
 
   const link = await waitForLink(email, 'Verify your Daymark email');
   await page.goto(link);
-  await expect(page).toHaveURL(/\/onboarding/);
-  await expect(
-    page.getByRole('heading', { name: new RegExp(`Welcome, ${name.split(' ')[0]}`) }),
-  ).toBeVisible();
-  await page.getByLabel('Timezone').fill('UTC');
-  await page.getByRole('button', { name: /Create 2 workspaces/ }).click();
   await expect(page).toHaveURL(/\/dashboard\/today$/);
-  await expect(page.getByRole('heading', { name: 'What are you working on?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
 }
 
 export async function signIn(page: Page, email: string, password = PASSWORD) {

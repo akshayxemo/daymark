@@ -53,6 +53,7 @@ export function useTimerActions() {
         input.action === 'start'
           ? ['tasks', 'task', 'activity', 'bootstrap']
           : ['time', 'task', 'analytics', 'activity'];
+      prefixes.push('tracker', 'tasks');
       void Promise.all(
         prefixes.map((prefix) => client.invalidateQueries({ queryKey: [prefix] })),
       ).catch(() => {});

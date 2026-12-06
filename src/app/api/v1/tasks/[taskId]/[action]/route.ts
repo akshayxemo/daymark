@@ -1,4 +1,6 @@
 import { authenticated } from '@/server/http/handler';
+import { completeTaskSchema } from '@/lib/validation/completion';
+import { completeTask } from '@/server/modules/tasks/completion';
 import { NotFoundError } from '@/server/http/errors';
 import { created, ok, parseJsonBody } from '@/server/http/respond';
 import {
@@ -42,9 +44,11 @@ type Params = { taskId: string; action: string };
  *   POST /references    { referenceType, referenceId, url, ... }
  *   POST /deliveries    { deliveryType, environment, deliveryStatus, ... }
  */
-export const POST = authenticated<Params>(async ({ db, userId, params, request }) => {
+export const POST = authenticated<Params>(async ({ db, userId, params, request, receivedAt }) => {
   const { taskId } = params;
   switch (params.action) {
+    case 'complete':
+      return ok(await completeTask(db, userId, taskId, await parseJsonBody(request, completeTaskSchema), receivedAt));
     case 'status':
       return ok(
         await changeTaskStatus(

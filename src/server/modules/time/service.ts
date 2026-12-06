@@ -557,6 +557,7 @@ export async function createTimeEntry(
   timezone: string,
 ) {
   return withTransaction(db, async (tx) => {
+    await lockUserTimer(tx, userId);
     const task = await getTaskRow(tx, userId, input.taskId);
     if (task.archivedAt) throw new ConflictError('Restore the task before adding time to it.');
     if (input.phaseId) await assertPhaseInWorkspace(tx, task.workspaceId, input.phaseId);
@@ -625,6 +626,7 @@ export async function updateTimeEntry(
   timezone: string,
 ) {
   return withTransaction(db, async (tx) => {
+    await lockUserTimer(tx, userId);
     const [entry] = await tx
       .select()
       .from(timeEntries)
@@ -711,6 +713,7 @@ export async function deleteTimeEntry(
   reason?: string,
 ) {
   return withTransaction(db, async (tx) => {
+    await lockUserTimer(tx, userId);
     const [entry] = await tx
       .select()
       .from(timeEntries)

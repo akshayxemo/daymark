@@ -24,9 +24,11 @@ describe('dashboard routes', () => {
     ).toBe('http://localhost:3000/dashboard/today');
   });
   it('retains temporary redirects for old bookmarks', async () => {
-    expect(await nextConfig.redirects!()).toEqual([
-      { source: '/app', destination: '/dashboard/today', permanent: false },
-      { source: '/app/:path*', destination: '/dashboard/:path*', permanent: false },
-    ]);
+    expect(await nextConfig.redirects!()).toEqual(
+      expect.arrayContaining([
+        { source: '/app', destination: '/dashboard/today', permanent: false },
+        { source: '/app/:path*', destination: '/dashboard/:path*', permanent: false },
+      ]),
+    );
   });
 });

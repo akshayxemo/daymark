@@ -350,24 +350,30 @@ export async function getWorkspaceConfiguration(
 }
 
 /** Loads configuration for every active workspace of a user in two queries per table. */
-export async function getAllConfiguration(db: DbExecutor, userId: string) {
+export async function getAllConfiguration(db: DbExecutor, userId: string, minimal = false) {
   const [statuses, types, phases, tagRows] = await Promise.all([
     db
       .select()
       .from(taskStatuses)
       .where(and(eq(taskStatuses.userId, userId), isNull(taskStatuses.archivedAt)))
       .orderBy(asc(taskStatuses.workspaceId), asc(taskStatuses.position)),
-    db
-      .select()
-      .from(taskTypes)
-      .where(and(eq(taskTypes.userId, userId), isNull(taskTypes.archivedAt)))
-      .orderBy(asc(taskTypes.workspaceId), asc(taskTypes.position)),
-    db
-      .select()
-      .from(taskPhases)
-      .where(and(eq(taskPhases.userId, userId), isNull(taskPhases.archivedAt)))
-      .orderBy(asc(taskPhases.workspaceId), asc(taskPhases.position)),
-    db.select().from(tags).where(eq(tags.userId, userId)).orderBy(asc(tags.name)),
+    minimal
+      ? Promise.resolve([] as (typeof taskTypes.$inferSelect)[])
+      : db
+          .select()
+          .from(taskTypes)
+          .where(and(eq(taskTypes.userId, userId), isNull(taskTypes.archivedAt)))
+          .orderBy(asc(taskTypes.workspaceId), asc(taskTypes.position)),
+    minimal
+      ? Promise.resolve([] as (typeof taskPhases.$inferSelect)[])
+      : db
+          .select()
+          .from(taskPhases)
+          .where(and(eq(taskPhases.userId, userId), isNull(taskPhases.archivedAt)))
+          .orderBy(asc(taskPhases.workspaceId), asc(taskPhases.position)),
+    minimal
+      ? Promise.resolve([] as (typeof tags.$inferSelect)[])
+      : db.select().from(tags).where(eq(tags.userId, userId)).orderBy(asc(tags.name)),
   ]);
   return { statuses, taskTypes: types, phases, tags: tagRows };
 }

@@ -68,6 +68,7 @@ export const tableSpecs: TableSpec[] = [
     refs: ['workspaceId', 'taskId', 'phaseId'],
   },
   { key: 'timeEntryAudit', table: s.timeEntryAudit, id: 'id', refs: ['timeEntryId'] },
+  { key: 'taskCompletions', table: s.taskCompletions, id: 'id', refs: ['taskId'] },
   {
     key: 'taskRepositories',
     table: s.taskRepositories,

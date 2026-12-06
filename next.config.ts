@@ -23,6 +23,15 @@ const config: NextConfig = {
   serverExternalPackages: ['postgres', 'nodemailer'],
   async redirects() {
     return [
+      { source: '/dashboard/tasks', destination: '/dashboard/history', permanent: false },
+      { source: '/dashboard/projects', destination: '/dashboard/today?panel=projects', permanent: false },
+      { source: '/dashboard/my-day', destination: '/dashboard/history', permanent: false },
+      { source: '/dashboard/planner', destination: '/dashboard/today?panel=later', permanent: false },
+      { source: '/dashboard/time-tracking', destination: '/dashboard/history', permanent: false },
+      { source: '/dashboard/journal', destination: '/dashboard/history', permanent: false },
+      { source: '/dashboard/activity', destination: '/dashboard/history', permanent: false },
+      { source: '/dashboard/development', destination: '/dashboard/history', permanent: false },
+      { source: '/dashboard/analytics', destination: '/dashboard/insights', permanent: false },
       { source: '/app', destination: '/dashboard/today', permanent: false },
       { source: '/app/:path*', destination: '/dashboard/:path*', permanent: false },
     ];

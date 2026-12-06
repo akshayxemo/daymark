@@ -49,7 +49,7 @@ export const keys = {
 export function useBootstrap(options?: Partial<UseQueryOptions<Bootstrap>>) {
   return useQuery<Bootstrap>({
     queryKey: keys.bootstrap,
-    queryFn: () => api.get<Bootstrap>('/bootstrap'),
+    queryFn: () => api.get<Bootstrap>('/bootstrap', { minimal: true }),
     staleTime: 60_000,
     ...options,
   });
@@ -220,6 +220,7 @@ export function useApiMutation<TInput, TOutput>(
     onSuccess: (data, input) => {
       options.onSuccess?.(data, input);
       const prefixes = new Set(scopes.flatMap((name) => affected[name]).map((key) => key[0]));
+      prefixes.add('tracker');
       // The mutation is saved when its response arrives. Reporting refreshes
       // must not keep forms/buttons blocked for several extra network trips.
       void Promise.all(
